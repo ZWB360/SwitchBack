@@ -1,0 +1,84 @@
+version: 2
+models:
+  - name: dim_park
+    description: Latest source catalogue with original provider geography and IANA timezone.
+    columns:
+      - name: park_id
+        data_tests: [unique, not_null]
+      - name: timezone
+        data_tests: [not_null]
+  - name: dim_ride
+    description: SCD2 names/lands and disappearance/reappearance from complete successful snapshots.
+    columns:
+      - name: ride_key
+        data_tests: [unique, not_null]
+      - name: park_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_park')
+                field: park_id
+      - name: ride_id
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]
+  - name: fact_wait_observation
+    description: Earliest receipt for each ride/source timestamp; repeated polls retained as counts and cross-park ID collisions flagged.
+    columns:
+      - name: observation_key
+        data_tests: [unique, not_null]
+      - name: source_updated_at
+        description: Nullable only when explicitly unavailable from the provider; never synthesized.
+      - name: source_identity_at
+        data_tests: [not_null]
+      - name: source_timestamp_missing
+        data_tests: [not_null]
+      - name: ride_id
+        data_tests: [not_null]
+      - name: observed_at
+        data_tests: [not_null]
+      - name: observed_at_local
+        description: ISO 8601 local representation with the IANA-derived per-row UTC offset and microseconds.
+        data_tests: [not_null]
+      - name: last_observed_at
+        data_tests: [not_null]
+      - name: ride_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ride')
+                field: ride_key
+      - name: park_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_park')
+                field: park_id
+  - name: stg_collection_log
+    columns:
+      - name: cycle_id
+        data_tests: [not_null]
+      - name: park_id
+        data_tests: [not_null]
+      - name: observed_at
+        data_tests: [not_null]
+  - name: dim_time_slot
+    columns:
+      - name: slot_index
+        data_tests: [unique, not_null]
+  - name: dim_date
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+  - name: mart_live_board
+    columns:
+      - name: ride_id
+        data_tests: [not_null]
+  - name: mart_forecast
+    description: Trailing eight-week weekday/quarter-hour baseline using at least three prior dates.
+seeds:
+  - name: ride_overrides
+    description: Explicit curated classifications. Suggested lexical classes never silently replace these.

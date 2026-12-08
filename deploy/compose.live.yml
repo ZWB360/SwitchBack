@@ -1,0 +1,26 @@
+# Run from the project root:
+# docker compose -f docker-compose.yml -f deploy/compose.live.yml up --build -d dashboard
+services:
+  dashboard:
+    env_file:
+      - path: .env
+        required: true
+    ports:
+      - "127.0.0.1:8502:8502"
+    environment:
+      RQ_DATA_DIR: /data/live
+      RQ_DATA_ROOT: /data
+      RQ_IS_DEMO: "false"
+      RQ_PARKS_FILE: /app/parks.yml
+      RQ_PARK_SELECTION_MODE: all
+      RQ_ENABLE_COLLECTOR: "true"
+      RQ_SEPARATE_MODEL_WORKER: "true"
+      RQ_ENABLE_ENRICHMENT: "true"
+      RQ_WEATHER_ENABLED: "true"
+      RQ_ENABLE_BACKUPS: "true"
+      RQ_BACKUP_DIR: /data/backups
+      RQ_API_ENABLED: "true"
+      RQ_API_HOST: 0.0.0.0
+      RQ_API_PORT: "8502"
+    volumes:
+      - ./parks.yml:/app/parks.yml:ro

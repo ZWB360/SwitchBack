@@ -1,0 +1,79 @@
+name: Spark on Windows
+# The live PC runs Spark natively on Windows, with settings Linux never uses
+# (spec decision D12). Windows minutes cost twice as much as Linux ones, and
+# this job takes 50 to 75 minutes, so it runs only when the Windows-specific
+# code or its dependencies change. The Linux `spark` job in ci.yml runs every
+# Spark test, including the comparisons with dbt, on every change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/ridequeues/lakehouse/**"
+      - "src/ridequeues/config.py"
+      - "src/ridequeues/ingestion/storage.py"
+      - "src/ridequeues/ingestion/contracts.py"
+      - "tests/test_lakehouse_*.py"
+      - "tests/conftest.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/spark-windows.yml"
+  # The same list: a pull request runs it when its changes touch any of these.
+  pull_request:
+    paths:
+      - "src/ridequeues/lakehouse/**"
+      - "src/ridequeues/config.py"
+      - "src/ridequeues/ingestion/storage.py"
+      - "src/ridequeues/ingestion/contracts.py"
+      - "tests/test_lakehouse_*.py"
+      - "tests/conftest.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/spark-windows.yml"
+  # Run it by hand from the Actions tab, or with `gh workflow run spark-windows.yml`.
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  spark-windows:
+    runs-on: windows-2025
+    # 50 to 75 minutes (2026-10-24; 3c-A's refresh tests take about 32), so
+    # 60 was too short. A stuck streaming query would otherwise hold the
+    # runner for six hours.
+    timeout-minutes: 120
+    env:
+      RQ_REQUIRE: spark
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      # The practice graders (the last step) default --basetemp to .test-tmp/practice
+      # (practice/conftest.py): pytest makes that folder but not its parent.
+      - run: mkdir -p .test-tmp
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          version: "0.12.11"
+          enable-cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: uv sync --frozen --extra spark
+      # The pinned Delta jars, kept between runs; a change to the pins makes a new key.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.ridequeues/spark-jars
+          key: spark-jars-${{ runner.os }}-${{ hashFiles('src/ridequeues/lakehouse/jars.py') }}
+      - name: Download and verify the Delta jars; show Java and PySpark
+        run: uv run --extra spark ridequeues lakehouse setup
+      - run: uv run --extra spark pytest -m spark -v -rs
+      # The practice track's graders on Windows, against module 3. The path filter
+      # above leaves out practice/**, so the owner's pull requests never start this
+      # 50 to 75 minute job; this step runs when module 3 or the dependencies change,
+      # which is when the answer key can drift on Windows.
+      - name: Practice graders against the answer key (module 3)
+        if: ${{ !cancelled() }}
+        run: uv run --extra spark pytest practice --answer-key -v -rs -p no:cacheprovider

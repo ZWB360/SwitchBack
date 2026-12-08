@@ -1,0 +1,13 @@
+# Legacy config-as-code deployments; see docs/deployment.md for current UI setup.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "python -m ridequeues.service"
+healthcheckPath = "/_stcore/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+numReplicas = 1
+drainingSeconds = "75"

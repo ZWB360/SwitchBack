@@ -1,0 +1,27 @@
+name: ridequeues
+version: '1.0.0'
+config-version: 2
+profile: ridequeues
+model-paths: [models]
+seed-paths: [seeds]
+test-paths: [tests]
+macro-paths: [macros]
+clean-targets: [target, dbt_packages]
+models:
+  ridequeues:
+    +materialized: table
+    staging:
+      +materialized: view
+seeds:
+  ridequeues:
+    ride_overrides:
+      +column_types:
+        park_id: bigint
+        ride_id: bigint
+        include_in_comparison: boolean
+vars:
+  stale_after_minutes: 20
+  gap_threshold_minutes: 20
+  park_open_threshold: 0.30
+  max_wait_minutes: 600
+  is_demo: false

@@ -1,0 +1,132 @@
+name: Quality
+# Once per change: a pull request runs on each update, and main runs on each
+# merge. A push to any other branch runs nothing until it has a pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same pull request cancels the run it makes obsolete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    env:
+      RQ_REQUIRE: demo
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          version: "0.12.11"
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - name: Build demonstration warehouse for UI integration
+        run: uv run ridequeues demo --days 28
+      - run: uv run pytest -rs --cov=ridequeues --cov-report=term-missing
+      - name: Test dbt models
+        run: uv run ridequeues --data-dir data/demo test
+
+  spark:
+    runs-on: ubuntu-24.04
+    # A stuck streaming query would otherwise hold the runner for six hours.
+    timeout-minutes: 60
+    env:
+      RQ_REQUIRE: spark
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          version: "0.12.11"
+          enable-cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: uv sync --frozen --extra spark
+      # The pinned Delta jars, kept between runs; a change to the pins makes a new key.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.ridequeues/spark-jars
+          key: spark-jars-${{ runner.os }}-${{ hashFiles('src/ridequeues/lakehouse/jars.py') }}
+      - name: Download and verify the Delta jars; show Java and PySpark
+        run: uv run --extra spark ridequeues lakehouse setup
+      - run: uv run --extra spark pytest -m spark -v -rs
+
+  # The PySpark practice track (practice/README.md). Its graders sit outside
+  # pytest's testpaths, so no other job collects them.
+  practice:
+    runs-on: ubuntu-24.04
+    # A stuck streaming query would otherwise hold the runner for six hours.
+    timeout-minutes: 30
+    env:
+      RQ_REQUIRE: spark
+      # The owner's PC runs in Pacific time: a grader that compared Python datetimes
+      # (collected in the local zone) would pass in UTC and fail there, so it fails here too.
+      TZ: America/Los_Angeles
+    steps:
+      - uses: actions/checkout@v7
+      # The graders default --basetemp to .test-tmp/practice (practice/conftest.py):
+      # pytest makes that folder but not its parent, which a fresh checkout lacks.
+      - run: mkdir -p .test-tmp
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          version: "0.12.11"
+          enable-cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: uv sync --frozen --extra spark
+      # The pinned Delta jars, kept between runs; a change to the pins makes a new key.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.ridequeues/spark-jars
+          key: spark-jars-${{ runner.os }}-${{ hashFiles('src/ridequeues/lakehouse/jars.py') }}
+      - name: Download and verify the Delta jars
+        run: uv run --extra spark ridequeues lakehouse setup
+      # Every grader against module 3: a change to module 3 or to a grader that breaks
+      # the track fails its own pull request.
+      - name: Practice graders against the answer key (module 3)
+        run: uv run --extra spark pytest practice --answer-key -v -rs -p no:cacheprovider
+      # The owner's code: steps not started report "not started". Blocking on the
+      # owner's pull requests (branches named practice/...), informative elsewhere,
+      # so a module-3 change never waits on owner code.
+      - name: Practice graders against the owner's code
+        if: ${{ !cancelled() }}
+        continue-on-error: ${{ !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'practice/')) }}
+        run: uv run --extra spark pytest practice -v -rs -p no:cacheprovider
+
+  azure:
+    runs-on: ubuntu-24.04
+    env:
+      RQ_REQUIRE: azure,azurite
+    services:
+      azurite:
+        image: mcr.microsoft.com/azure-storage/azurite
+        ports:
+          - 10000:10000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          version: "0.12.11"
+          enable-cache: true
+      - run: uv sync --frozen --extra azure
+      - name: Wait for Azurite
+        run: timeout 60 bash -c 'until (echo > /dev/tcp/127.0.0.1/10000) 2>/dev/null; do sleep 1; done'
+      - run: uv run --extra azure pytest -m azure -v -rs
+
+  terraform:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform fmt -check -recursive infra
+      - run: terraform -chdir=infra/azure init -backend=false -input=false
+      - run: terraform -chdir=infra/azure validate

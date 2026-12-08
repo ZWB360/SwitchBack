@@ -1,0 +1,74 @@
+services:
+  dashboard:
+    build:
+      context: .
+      target: runtime
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      RQ_DATA_DIR: /data/demo
+      RQ_DATA_ROOT: /data
+      RQ_IS_DEMO: "true"
+      RQ_DASHBOARD_PASSWORD: "${RQ_DASHBOARD_PASSWORD:-}"
+    volumes:
+      - ridequeues-data:/data
+    restart: unless-stopped
+    stop_grace_period: 75s
+
+  dagster-webserver:
+    profiles: [live]
+    build:
+      context: .
+      target: runtime
+    command: ["dagster-webserver", "-h", "0.0.0.0", "-p", "3000", "-w", "deploy/workspace.yaml"]
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DAGSTER_HOME: /dagster
+      RQ_DATA_DIR: /data/live
+      RQ_IS_DEMO: "false"
+      RQ_PARKS_FILE: /app/parks.yml
+      RQ_PARK_SELECTION_MODE: all
+      RQ_BACKUP_DIR: /data/backups
+    volumes:
+      - ridequeues-data:/data
+      - dagster-state:/dagster
+      - ./deploy/dagster.yaml:/dagster/dagster.yaml:ro
+      - ./parks.yml:/app/parks.yml:ro
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    stop_grace_period: 75s
+
+  dagster-daemon:
+    profiles: [live]
+    build:
+      context: .
+      target: runtime
+    command: ["dagster-daemon", "run", "-w", "deploy/workspace.yaml"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DAGSTER_HOME: /dagster
+      RQ_DATA_DIR: /data/live
+      RQ_IS_DEMO: "false"
+      RQ_PARKS_FILE: /app/parks.yml
+      RQ_PARK_SELECTION_MODE: all
+      RQ_BACKUP_DIR: /data/backups
+    volumes:
+      - ridequeues-data:/data
+      - dagster-state:/dagster
+      - ./deploy/dagster.yaml:/dagster/dagster.yaml:ro
+      - ./parks.yml:/app/parks.yml:ro
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    stop_grace_period: 75s
+
+volumes:
+  ridequeues-data:
+  dagster-state:

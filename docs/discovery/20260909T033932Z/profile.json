@@ -1,0 +1,356 @@
+{
+  "scope": "Observed values in the recorded discovery responses; not a provider schema guarantee.",
+  "groups": {
+    "object_count": 17,
+    "fields": {
+      "id": {
+        "types": {
+          "int": 17
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "name": {
+        "types": {
+          "str": 17
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "parks": {
+        "types": {
+          "list": 17
+        },
+        "missing_count": 0,
+        "null_count": 0
+      }
+    }
+  },
+  "parks": {
+    "object_count": 141,
+    "fields": {
+      "continent": {
+        "types": {
+          "str": 141
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "country": {
+        "types": {
+          "str": 141
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "id": {
+        "types": {
+          "int": 141
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "latitude": {
+        "types": {
+          "str": 141
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "longitude": {
+        "types": {
+          "str": 141
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "name": {
+        "types": {
+          "str": 141
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "timezone": {
+        "types": {
+          "str": 141
+        },
+        "missing_count": 0,
+        "null_count": 0
+      }
+    }
+  },
+  "queue_response": {
+    "object_count": 8,
+    "fields": {
+      "lands": {
+        "types": {
+          "list": 8
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "rides": {
+        "types": {
+          "list": 8
+        },
+        "missing_count": 0,
+        "null_count": 0
+      }
+    }
+  },
+  "lands": {
+    "object_count": 51,
+    "fields": {
+      "id": {
+        "types": {
+          "int": 51
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "name": {
+        "types": {
+          "str": 51
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "rides": {
+        "types": {
+          "list": 51
+        },
+        "missing_count": 0,
+        "null_count": 0
+      }
+    }
+  },
+  "rides": {
+    "object_count": 311,
+    "fields": {
+      "id": {
+        "types": {
+          "int": 311
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "is_open": {
+        "types": {
+          "bool": 311
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "last_updated": {
+        "types": {
+          "str": 311
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "name": {
+        "types": {
+          "str": 311
+        },
+        "missing_count": 0,
+        "null_count": 0
+      },
+      "wait_time": {
+        "types": {
+          "int": 311
+        },
+        "missing_count": 0,
+        "null_count": 0
+      }
+    }
+  },
+  "park_samples": [
+    {
+      "park_id": 160,
+      "lands": 7,
+      "nested_rides": 43,
+      "top_level_rides": 0,
+      "rides_total": 43,
+      "open_rides": 3,
+      "wait_min": 0,
+      "wait_max": 25,
+      "age_seconds_min": 13.48772,
+      "age_seconds_max": 314.48772,
+      "distinct_source_timestamps": [
+        "2026-09-09T03:35:03.000Z",
+        "2026-09-09T03:40:04.000Z"
+      ],
+      "duplicate_ride_ids": [],
+      "cache_control": "max-age=60, public",
+      "http_age": "3"
+    },
+    {
+      "park_id": 51,
+      "lands": 17,
+      "nested_rides": 38,
+      "top_level_rides": 0,
+      "rides_total": 38,
+      "open_rides": 0,
+      "wait_min": 0,
+      "wait_max": 0,
+      "age_seconds_min": 315.802532,
+      "age_seconds_max": 20412.802532,
+      "distinct_source_timestamps": [
+        "2026-09-08T22:00:07.000Z",
+        "2026-09-09T03:35:04.000Z"
+      ],
+      "duplicate_ride_ids": [],
+      "cache_control": "max-age=60, public",
+      "http_age": "17"
+    },
+    {
+      "park_id": 56,
+      "lands": 7,
+      "nested_rides": 34,
+      "top_level_rides": 0,
+      "rides_total": 34,
+      "open_rides": 0,
+      "wait_min": 0,
+      "wait_max": 0,
+      "age_seconds_min": 273.064753,
+      "age_seconds_max": 273.064753,
+      "distinct_source_timestamps": [
+        "2026-09-09T03:35:49.000Z"
+      ],
+      "duplicate_ride_ids": [],
+      "cache_control": "max-age=60, public",
+      "http_age": "58"
+    },
+    {
+      "park_id": 4,
+      "lands": 5,
+      "nested_rides": 42,
+      "top_level_rides": 0,
+      "rides_total": 42,
+      "open_rides": 0,
+      "wait_min": 0,
+      "wait_max": 0,
+      "age_seconds_min": 20419.317352,
+      "age_seconds_max": 20419.317352,
+      "distinct_source_timestamps": [
+        "2026-09-08T22:00:05.000Z"
+      ],
+      "duplicate_ride_ids": [],
+      "cache_control": "max-age=60, public",
+      "http_age": "40"
+    },
+    {
+      "park_id": 1,
+      "lands": 3,
+      "nested_rides": 45,
+      "top_level_rides": 3,
+      "rides_total": 48,
+      "open_rides": 1,
+      "wait_min": 0,
+      "wait_max": 0,
+      "age_seconds_min": 57.566743,
+      "age_seconds_max": 57.566743,
+      "distinct_source_timestamps": [
+        "2026-09-09T03:39:29.000Z"
+      ],
+      "duplicate_ride_ids": [],
+      "cache_control": "max-age=60, public",
+      "http_age": "26"
+    },
+    {
+      "park_id": 64,
+      "lands": 5,
+      "nested_rides": 27,
+      "top_level_rides": 1,
+      "rides_total": 28,
+      "open_rides": 6,
+      "wait_min": 0,
+      "wait_max": 10,
+      "age_seconds_min": 245.814601,
+      "age_seconds_max": 215938.814601,
+      "distinct_source_timestamps": [
+        "2026-09-06T15:41:30.000Z",
+        "2026-09-07T02:01:27.000Z",
+        "2026-09-08T23:46:19.000Z",
+        "2026-09-08T23:56:22.000Z",
+        "2026-09-09T00:01:41.000Z",
+        "2026-09-09T00:06:32.000Z",
+        "2026-09-09T03:36:23.000Z"
+      ],
+      "duplicate_ride_ids": [],
+      "cache_control": "max-age=60, public",
+      "http_age": "10"
+    },
+    {
+      "park_id": 6,
+      "lands": 7,
+      "nested_rides": 43,
+      "top_level_rides": 1,
+      "rides_total": 44,
+      "open_rides": 22,
+      "wait_min": 0,
+      "wait_max": 20,
+      "age_seconds_min": 18.052469,
+      "age_seconds_max": 18.052469,
+      "distinct_source_timestamps": [
+        "2026-09-09T03:40:13.000Z"
+      ],
+      "duplicate_ride_ids": [],
+      "cache_control": "max-age=60, public",
+      "http_age": "3"
+    },
+    {
+      "park_id": 275,
+      "lands": 0,
+      "nested_rides": 0,
+      "top_level_rides": 34,
+      "rides_total": 34,
+      "open_rides": 27,
+      "wait_min": 0,
+      "wait_max": 120,
+      "age_seconds_min": 264.268853,
+      "age_seconds_max": 264.268853,
+      "distinct_source_timestamps": [
+        "2026-09-09T03:36:09.000Z"
+      ],
+      "duplicate_ride_ids": [],
+      "cache_control": "max-age=60, public",
+      "http_age": "48"
+    }
+  ],
+  "cross_sample_duplicate_ride_ids": [],
+  "duplicate_park_ids": [],
+  "all_ride_timestamps_utc_z": true,
+  "waits_outside_0_600": [],
+  "closed_with_positive_wait": [],
+  "open_with_zero_wait_count": 9,
+  "unique_timezones": [
+    "America/Chicago",
+    "America/Denver",
+    "America/Los_Angeles",
+    "America/Mexico_City",
+    "America/New_York",
+    "America/Phoenix",
+    "America/Sao_Paulo",
+    "America/Toronto",
+    "Asia/Hong_Kong",
+    "Asia/Kuala_Lumpur",
+    "Asia/Riyadh",
+    "Asia/Seoul",
+    "Asia/Shanghai",
+    "Asia/Tokyo",
+    "Australia/Brisbane",
+    "Europe/Amsterdam",
+    "Europe/Berlin",
+    "Europe/Brussels",
+    "Europe/Copenhagen",
+    "Europe/London",
+    "Europe/Madrid",
+    "Europe/Paris",
+    "Europe/Rome",
+    "Europe/Stockholm",
+    "Europe/Vienna",
+    "Europe/Warsaw"
+  ]
+}

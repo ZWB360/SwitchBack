@@ -1,0 +1,1269 @@
+{
+ "Overview": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Less waiting. More park."
+  ],
+  [
+   "main",
+   "subheader",
+   "Every queue, at a glance"
+  ],
+  [
+   "main",
+   "text_input",
+   "Find a ride",
+   "search_#"
+  ],
+  [
+   "main",
+   "selectbox",
+   "Status",
+   ""
+  ],
+  [
+   "main",
+   "selectbox",
+   "Sort queues",
+   ""
+  ],
+  [
+   "main",
+   "toggle",
+   "Fresh only",
+   ""
+  ],
+  [
+   "main",
+   "toggle",
+   "Comparison rides",
+   ""
+  ],
+  [
+   "main",
+   "download_button",
+   "Download CSV",
+   "download_ridelens-#-latest-board.csv"
+  ],
+  [
+   "main",
+   "subheader",
+   "The recent rhythm"
+  ],
+  [
+   "main",
+   "expander",
+   "How to read this board",
+   ""
+  ]
+ ],
+ "Ride explorer": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Get to know a queue."
+  ],
+  [
+   "main",
+   "multiselect",
+   "Choose rides",
+   "rides_explorer_#"
+  ],
+  [
+   "main",
+   "subheader",
+   "Observed wait history"
+  ],
+  [
+   "main",
+   "subheader",
+   "A typical day"
+  ],
+  [
+   "main",
+   "selectbox",
+   "Weekday",
+   ""
+  ],
+  [
+   "main",
+   "subheader",
+   "How waits are distributed"
+  ],
+  [
+   "main",
+   "subheader",
+   "Daily ride performance"
+  ],
+  [
+   "main",
+   "download_button",
+   "Download CSV",
+   "download_ridelens-#-ride-history.csv"
+  ],
+  [
+   "main",
+   "expander",
+   "Forecast validation · historical holdout",
+   ""
+  ]
+ ],
+ "Park patterns": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Find the quieter windows."
+  ],
+  [
+   "main",
+   "subheader",
+   "Queue pressure over time"
+  ],
+  [
+   "main",
+   "expander",
+   "A single park day · every ride in #-minute slots",
+   ""
+  ],
+  [
+   "main",
+   "date_input",
+   "Park day",
+   "day_profile_#_#-#-#_#-#-#"
+  ],
+  [
+   "main",
+   "download_button",
+   "Download CSV",
+   "download_ridelens-#-#-#-#-day-profile.csv"
+  ],
+  [
+   "main",
+   "download_button",
+   "Download CSV",
+   "download_ridelens-#-weekday-patterns.csv"
+  ],
+  [
+   "main",
+   "expander",
+   "Pattern methodology",
+   ""
+  ],
+  [
+   "main",
+   "expander",
+   "Weather and calendar context",
+   ""
+  ],
+  [
+   "main",
+   "expander",
+   "Additional published daily history",
+   ""
+  ]
+ ],
+ "Downtime": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Availability tells another story."
+  ],
+  [
+   "main",
+   "subheader",
+   "Where unavailable time accumulated"
+  ],
+  [
+   "main",
+   "download_button",
+   "Download CSV",
+   "download_ridelens-#-availability.csv"
+  ],
+  [
+   "main",
+   "expander",
+   "Recent observed closure episodes",
+   ""
+  ],
+  [
+   "main",
+   "expander",
+   "What downtime can and cannot tell us",
+   ""
+  ]
+ ],
+ "Compare parks": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Different parks. A fairer lens."
+  ],
+  [
+   "main",
+   "multiselect",
+   "Parks to compare",
+   ""
+  ],
+  [
+   "main",
+   "download_button",
+   "Download CSV",
+   "download_ridelens-park-comparison.csv"
+  ]
+ ],
+ "Trip planner": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Build a day around better windows."
+  ],
+  [
+   "main",
+   "multiselect",
+   "Choose rides",
+   "rides_planner_#"
+  ],
+  [
+   "main",
+   "expander",
+   "Compare forecast models · # / # / # minutes",
+   ""
+  ],
+  [
+   "main",
+   "selectbox",
+   "Forecast horizon",
+   ""
+  ],
+  [
+   "main",
+   "selectbox",
+   "Visit date",
+   "visit_#"
+  ],
+  [
+   "main",
+   "slider",
+   "Visit hours · local time",
+   ""
+  ],
+  [
+   "main",
+   "number_input",
+   "Minimum historical days",
+   ""
+  ],
+  [
+   "main",
+   "subheader",
+   "Your lower-wait shortlist"
+  ],
+  [
+   "main",
+   "download_button",
+   "Download my planning windows",
+   "download_ridelens-#-#-#-#-trip-windows.csv"
+  ],
+  [
+   "main",
+   "subheader",
+   "How your options change through the day"
+  ],
+  [
+   "main",
+   "expander",
+   "Turn these windows into a personal itinerary",
+   ""
+  ],
+  [
+   "main",
+   "number_input",
+   "Ride / boarding allowance · min",
+   ""
+  ],
+  [
+   "main",
+   "number_input",
+   "Personal transition allowance · min",
+   ""
+  ],
+  [
+   "main",
+   "checkbox",
+   "Reserve a lunch break",
+   ""
+  ],
+  [
+   "main",
+   "download_button",
+   "Export this itinerary",
+   "download_ridelens-#-#-#-#-itinerary.csv"
+  ],
+  [
+   "main",
+   "text_input",
+   "Save plan as",
+   ""
+  ],
+  [
+   "main",
+   "button",
+   "Save this plan",
+   ""
+  ],
+  [
+   "main",
+   "expander",
+   "Weather and calendar context",
+   ""
+  ],
+  [
+   "main",
+   "expander",
+   "Forecast method and limitations",
+   ""
+  ]
+ ],
+ "Data workbench": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Inspect the evidence."
+  ],
+  [
+   "main",
+   "expander",
+   "Export a weekly analytical report",
+   ""
+  ],
+  [
+   "main",
+   "date_input",
+   "Report week ending",
+   ""
+  ],
+  [
+   "main",
+   "button",
+   "Prepare weekly report",
+   ""
+  ],
+  [
+   "main",
+   "multiselect",
+   "Limit to rides · leave empty for all",
+   "workbench_#"
+  ],
+  [
+   "main",
+   "checkbox",
+   "Include stale observations",
+   ""
+  ],
+  [
+   "main",
+   "checkbox",
+   "Include outliers",
+   ""
+  ],
+  [
+   "main",
+   "selectbox",
+   "Maximum export rows",
+   ""
+  ],
+  [
+   "main",
+   "subheader",
+   "Observation preview"
+  ],
+  [
+   "main",
+   "download_button",
+   "Export filtered observations",
+   "download_ridelens-#-#-#-#-#-#-#-observations.csv"
+  ],
+  [
+   "main",
+   "expander",
+   "Reproduce this slice in SQL",
+   ""
+  ],
+  [
+   "main",
+   "expander",
+   "Observation semantics",
+   ""
+  ]
+ ],
+ "Data health": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Trust starts with visibility."
+  ],
+  [
+   "main",
+   "expander",
+   "Collection and build workers",
+   ""
+  ],
+  [
+   "main",
+   "expander",
+   "Latest scheduled job outcomes",
+   ""
+  ],
+  [
+   "main",
+   "expander",
+   "Enrichment availability and source status",
+   ""
+  ],
+  [
+   "main",
+   "subheader",
+   "Pipeline coverage by park"
+  ],
+  [
+   "main",
+   "download_button",
+   "Download CSV",
+   "download_ridelens-data-health.csv"
+  ],
+  [
+   "main",
+   "subheader",
+   "Forecast evidence for this park"
+  ],
+  [
+   "main",
+   "expander",
+   "Data lineage and publication",
+   ""
+  ]
+ ],
+ "Park directory": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Your world of parks."
+  ],
+  [
+   "main",
+   "text_input",
+   "Find a park or operator",
+   ""
+  ],
+  [
+   "main",
+   "multiselect",
+   "Continent",
+   ""
+  ],
+  [
+   "main",
+   "multiselect",
+   "Operator",
+   ""
+  ],
+  [
+   "main",
+   "download_button",
+   "Download CSV",
+   "download_ridelens-park-directory.csv"
+  ],
+  [
+   "main",
+   "selectbox",
+   "Manage park",
+   "manage_park_True"
+  ],
+  [
+   "main",
+   "button",
+   "Save as a favorite park",
+   ""
+  ],
+  [
+   "main",
+   "expander",
+   "Collection and park metadata",
+   ""
+  ],
+  [
+   "main",
+   "form",
+   "",
+   "edit_park_#"
+  ],
+  [
+   "main",
+   "checkbox",
+   "Collect this park",
+   ""
+  ],
+  [
+   "main",
+   "text_input",
+   "Display name",
+   ""
+  ],
+  [
+   "main",
+   "number_input",
+   "Latitude",
+   ""
+  ],
+  [
+   "main",
+   "number_input",
+   "Longitude",
+   ""
+  ],
+  [
+   "main",
+   "text_input",
+   "IANA timezone",
+   ""
+  ],
+  [
+   "main",
+   "text_input",
+   "Reason for this change",
+   ""
+  ],
+  [
+   "main",
+   "button",
+   "Save park changes",
+   "FormSubmitter:edit_park_#-Save park changes"
+  ],
+  [
+   "main",
+   "expander",
+   "Curate ride metadata and comparison eligibility",
+   ""
+  ],
+  [
+   "main",
+   "selectbox",
+   "Ride to curate",
+   "curate_ride_selection_True_#"
+  ],
+  [
+   "main",
+   "form",
+   "",
+   "curate_ride_#_#"
+  ],
+  [
+   "main",
+   "text_input",
+   "Ride display name",
+   ""
+  ],
+  [
+   "main",
+   "text_input",
+   "Land",
+   ""
+  ],
+  [
+   "main",
+   "text_input",
+   "Ride type",
+   ""
+  ],
+  [
+   "main",
+   "checkbox",
+   "Include in park comparisons",
+   ""
+  ],
+  [
+   "main",
+   "text_input",
+   "Curation evidence / reason",
+   ""
+  ],
+  [
+   "main",
+   "button",
+   "Save ride curation",
+   "FormSubmitter:curate_ride_#_#-Save ride curation"
+  ],
+  [
+   "main",
+   "expander",
+   "Metadata audit trail",
+   ""
+  ]
+ ],
+ "Watchlist & alerts": [
+  [
+   "sidebar",
+   "radio",
+   "Dataset",
+   "dataset"
+  ],
+  [
+   "sidebar",
+   "expander",
+   "Workspace profile & preferences",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Workspace profile",
+   "profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "text_input",
+   "Profile name",
+   "new_profile_Sample demo"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Create profile",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Your park",
+   "park_Sample demo"
+  ],
+  [
+   "sidebar",
+   "radio",
+   "Explore",
+   "navigation"
+  ],
+  [
+   "sidebar",
+   "date_input",
+   "History date range",
+   "dates_Sample demo_#"
+  ],
+  [
+   "sidebar",
+   "button",
+   "Refresh data",
+   ""
+  ],
+  [
+   "sidebar",
+   "selectbox",
+   "Dashboard refresh",
+   "refresh_Sample demo_default"
+  ],
+  [
+   "main",
+   "title",
+   "Keep the right queues in view."
+  ],
+  [
+   "main",
+   "multiselect",
+   "Favorite rides in this park",
+   ""
+  ],
+  [
+   "main",
+   "button",
+   "Save favorite rides",
+   ""
+  ],
+  [
+   "main",
+   "form",
+   "",
+   "create_watch_#"
+  ],
+  [
+   "main",
+   "selectbox",
+   "Watch ride",
+   ""
+  ],
+  [
+   "main",
+   "selectbox",
+   "Notify me in this app when",
+   ""
+  ],
+  [
+   "main",
+   "number_input",
+   "Wait threshold · minutes",
+   ""
+  ],
+  [
+   "main",
+   "button",
+   "Add local watch rule",
+   "FormSubmitter:create_watch_#-Add local watch rule"
+  ],
+  [
+   "main",
+   "subheader",
+   "Your local notifications"
+  ],
+  [
+   "main",
+   "subheader",
+   "Collection and publication notices"
+  ],
+  [
+   "main",
+   "expander",
+   "Preference audit",
+   ""
+  ]
+ ]
+}

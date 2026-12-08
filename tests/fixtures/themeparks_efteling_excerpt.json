@@ -1,0 +1,20 @@
+{
+  "id": "30713cf6-69a9-47c9-a505-52bb965f01be",
+  "name": "Efteling",
+  "entityType": "PARK",
+  "timezone": "Europe/Amsterdam",
+  "schedule": [
+    {
+      "date": "2026-09-10",
+      "type": "OPERATING",
+      "closingTime": "2026-09-10T18:00:00+02:00",
+      "openingTime": "2026-09-10T10:00:00+02:00"
+    },
+    {
+      "date": "2026-09-11",
+      "type": "OPERATING",
+      "closingTime": "2026-09-11T18:00:00+02:00",
+      "openingTime": "2026-09-11T10:00:00+02:00"
+    }
+  ]
+}

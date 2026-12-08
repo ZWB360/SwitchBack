@@ -1,0 +1,23 @@
+telemetry:
+  enabled: false
+storage:
+  sqlite:
+    base_dir: /dagster/storage
+run_coordinator:
+  module: dagster._core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
+    max_concurrent_runs: 4
+    tag_concurrency_limits:
+      - key: ridequeues/workload
+        value: collector
+        limit: 1
+      - key: ridequeues/workload
+        value: warehouse
+        limit: 1
+      - key: ridequeues/workload
+        value: enrichment
+        limit: 1
+      - key: ridequeues/workload
+        value: backup
+        limit: 1

@@ -1,0 +1,23 @@
+{
+  // data/ and test scratch folders hold millions of files. Keep VS Code's file
+  // watcher and search away from them; Pylance scope is set in pyproject.toml.
+  // Notebooks run from the repository root, so `import practice` and relative
+  // paths work (the default is the notebook's own folder).
+  "jupyter.notebookFileRoot": "${workspaceFolder}",
+  "files.watcherExclude": {
+    "**/data/**": true,
+    "**/artifacts/**": true,
+    "**/.test-tmp/**": true,
+    "**/.worktrees/**": true,
+    "**/.uv-cache/**": true,
+    "**/.venv/**": true,
+    "**/.terraform/**": true
+  },
+  "search.exclude": {
+    "**/data": true,
+    "**/artifacts": true,
+    "**/.test-tmp": true,
+    "**/.worktrees": true,
+    "**/.uv-cache": true
+  }
+}

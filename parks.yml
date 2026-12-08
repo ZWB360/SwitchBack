@@ -1,0 +1,303 @@
+# Every park listed by https://queue-times.com/parks.json; verified 2026-09-10 UTC.
+# Source names are explanatory. Use the Park directory to pause or curate a park.
+# RQ_PARK_SELECTION_MODE=all also includes newly discovered catalogue parks.
+parks:
+  # Cedar Fair Entertainment Company
+  - id: 57
+    name: "California's Great America"
+  - id: 58
+    name: "Canada's Wonderland"
+  - id: 59
+    name: "Carowinds"
+  - id: 50
+    name: "Cedar Point"
+  - id: 69
+    name: "Dorney Park"
+  - id: 62
+    name: "Kings Dominion"
+  - id: 60
+    name: "Kings Island"
+  - id: 61
+    name: "Knott's Berry Farm"
+  - id: 70
+    name: "Michigan's Adventure"
+  - id: 68
+    name: "Valleyfair"
+  - id: 63
+    name: "Worlds of Fun"
+  # Chimelong Group
+  - id: 331
+    name: "Chimelong Birds Park"
+  - id: 123
+    name: "Chimelong Ocean Kingdom"
+  - id: 130
+    name: "Chimelong Paradise"
+  - id: 330
+    name: "Chimelong Safari Park"
+  - id: 332
+    name: "Chimelong Spaceship"
+  - id: 139
+    name: "Chimelong Water Park"
+  # Compagnie des Alpes
+  - id: 276
+    name: "Bellewaerde"
+  - id: 322
+    name: "Familypark"
+  - id: 291
+    name: "Futuroscope"
+  - id: 9
+    name: "Parc Astérix"
+  - id: 14
+    name: "Walibi Belgium"
+  - id: 53
+    name: "Walibi Holland"
+  - id: 301
+    name: "Walibi Rhône-Alpes"
+  # Europa-Park
+  - id: 51
+    name: "Europa-Park"
+  - id: 309
+    name: "Rulantica"
+  # Herschend Family Entertainment
+  - id: 55
+    name: "Dollywood"
+  - id: 10
+    name: "Silver Dollar City"
+  # Looping Group
+  - id: 323
+    name: "Avonturenpark Hellendoorn"
+  # Merlin Entertainments
+  - id: 1
+    name: "Alton Towers"
+  - id: 3
+    name: "Chessington World of Adventures"
+  - id: 12
+    name: "Gardaland"
+  - id: 25
+    name: "Heide Park"
+  - id: 52
+    name: "Legoland Billund"
+  - id: 279
+    name: "Legoland California"
+  - id: 278
+    name: "Legoland Deutschland"
+  - id: 280
+    name: "Legoland Florida"
+  - id: 285
+    name: "Legoland Japan"
+  - id: 315
+    name: "Legoland Korea"
+  - id: 299
+    name: "Legoland New York"
+  - id: 27
+    name: "Legoland Windsor"
+  - id: 316
+    name: "Peppa Pig Theme Park Florida"
+  - id: 2
+    name: "Thorpe Park"
+  # Other
+  - id: 319
+    name: "Beto Carrero World"
+  - id: 273
+    name: "Blackpool Pleasure Beach"
+  - id: 318
+    name: "Cinecittà World"
+  - id: 290
+    name: "Djurs Sommerland"
+  - id: 160
+    name: "Efteling"
+  - id: 317
+    name: "Energylandia"
+  - id: 18
+    name: "Fårup Sommerland"
+  - id: 300
+    name: "Flamingoland"
+  - id: 337
+    name: "Fuji-Q Highland"
+  - id: 340
+    name: "Genting SkyWorlds"
+  - id: 166
+    name: "Grona Lund"
+  - id: 286
+    name: "Hansa Park"
+  - id: 15
+    name: "Hersheypark"
+  - id: 314
+    name: "Knoebels"
+  - id: 303
+    name: "Le Pal"
+  - id: 327
+    name: "Le Parc du Petit Prince"
+  - id: 11
+    name: "Liseberg"
+  - id: 333
+    name: "Lotte World"
+  - id: 336
+    name: "Nigloland"
+  - id: 128
+    name: "Ocean Park"
+  - id: 320
+    name: "PanoraMagique"
+  - id: 49
+    name: "Paultons Park"
+  - id: 56
+    name: "Phantasialand"
+  - id: 305
+    name: "Toverland"
+  - id: 304
+    name: "Vulcania"
+  # Parques Reunidos
+  - id: 324
+    name: "Adventureland Resort"
+  - id: 311
+    name: "Bobbejaanland"
+  - id: 312
+    name: "Kennywood"
+  - id: 313
+    name: "Lake Compounce"
+  - id: 310
+    name: "Movie Park Germany"
+  - id: 321
+    name: "Parque de Atracciones Madrid"
+  - id: 298
+    name: "Parque Warner Madrid"
+  # Plopsa
+  - id: 54
+    name: "Plopsaland Belgium"
+  - id: 302
+    name: "Plopsaland Deutschland"
+  # PortAventura World
+  - id: 277
+    name: "Ferrari Land"
+  - id: 19
+    name: "PortAventura Park"
+  # Samsung C&T Corporation
+  - id: 329
+    name: "Caribbean Bay"
+  - id: 125
+    name: "Everland"
+  # SeaWorld Parks & Entertainment
+  - id: 97
+    name: "Adventure Island"
+  - id: 94
+    name: "Aquatica Orlando"
+  - id: 306
+    name: "Aquatica San Antonio"
+  - id: 24
+    name: "Busch Gardens Tampa"
+  - id: 23
+    name: "Busch Gardens Williamsburg"
+  - id: 21
+    name: "Seaworld Orlando"
+  - id: 22
+    name: "Seaworld San Antonio"
+  - id: 20
+    name: "Seaworld San Diego"
+  - id: 29
+    name: "Sesame Place"
+  - id: 96
+    name: "Water Country USA"
+  # Six Flags Entertainment Corporation
+  - id: 282
+    name: "Frontier City"
+  - id: 48
+    name: "La Ronde, Montreal"
+  - id: 339
+    name: "Schlitterbahn NB"
+  - id: 42
+    name: "Six Flags America"
+  - id: 281
+    name: "Six Flags Darien Lake"
+  - id: 33
+    name: "Six Flags Discovery Kingdom"
+  - id: 39
+    name: "Six Flags Fiesta Texas"
+  - id: 37
+    name: "Six Flags Great Adventure"
+  - id: 38
+    name: "Six Flags Great America"
+  - id: 45
+    name: "Six Flags Great Escape"
+  - id: 44
+    name: "Six Flags Hurricane Harbor New Jersey"
+  - id: 40
+    name: "Six Flags Hurricane Harbor, Arlington"
+  - id: 293
+    name: "Six Flags Hurricane Harbor, Concord"
+  - id: 41
+    name: "Six Flags Hurricane Harbor, Los Angeles"
+  - id: 292
+    name: "Six Flags Hurricane Harbor, Oaxtepec"
+  - id: 294
+    name: "Six Flags Hurricane Harbor, Oklahoma City"
+  - id: 295
+    name: "Six Flags Hurricane Harbor, Phoenix"
+  - id: 297
+    name: "Six Flags Hurricane Harbor, Rockford"
+  - id: 296
+    name: "Six Flags Hurricane Harbor, SplashTown"
+  - id: 32
+    name: "Six Flags Magic Mountain"
+  - id: 47
+    name: "Six Flags Mexico"
+  - id: 43
+    name: "Six Flags New England"
+  - id: 35
+    name: "Six Flags Over Georgia"
+  - id: 34
+    name: "Six Flags Over Texas"
+  - id: 335
+    name: "Six Flags Qiddiya City"
+  - id: 36
+    name: "Six Flags St. Louis"
+  - id: 46
+    name: "Six Flags White Water, Atlanta"
+  # Universal Parks & Resorts
+  - id: 334
+    name: "Epic Universe"
+  - id: 64
+    name: "Islands Of Adventure At Universal Orlando"
+  - id: 65
+    name: "Universal Studios At Universal Orlando"
+  - id: 328
+    name: "Universal Studios Beijing"
+  - id: 66
+    name: "Universal Studios Hollywood"
+  - id: 284
+    name: "Universal Studios Japan"
+  - id: 67
+    name: "Universal Volcano Bay"
+  # Village Roadshow Theme Parks
+  - id: 341
+    name: "Paradise Country"
+  - id: 338
+    name: "Sea World Gold Coast"
+  - id: 342
+    name: "Warner Bros. Movie World"
+  - id: 146
+    name: "Wet 'n' Wild Gold Coast"
+  # Walt Disney Attractions
+  - id: 8
+    name: "Animal Kingdom"
+  - id: 28
+    name: "Disney Adventure World Paris"
+  - id: 17
+    name: "Disney California Adventure"
+  - id: 7
+    name: "Disney Hollywood Studios"
+  - id: 6
+    name: "Disney Magic Kingdom"
+  - id: 16
+    name: "Disneyland"
+  - id: 31
+    name: "Disneyland Hong Kong"
+  - id: 4
+    name: "Disneyland Park Paris"
+  - id: 5
+    name: "Epcot"
+  - id: 30
+    name: "Shanghai Disney Resort"
+  - id: 274
+    name: "Tokyo Disneyland"
+  - id: 275
+    name: "Tokyo DisneySea"

@@ -1,0 +1,40 @@
+park_id,ride_id,ride_type,include_in_comparison,reason
+1,17522,Food outlet,false,Recorded source explicitly says street food
+160,14163,Separate queue,false,Recorded source explicitly says single rider
+160,7357,Separate queue,false,Recorded source explicitly says single rider
+160,6190,Separate queue,false,Recorded source explicitly says single rider
+160,6168,Separate queue,false,Recorded source explicitly says single rider
+160,6164,Separate queue,false,Recorded source explicitly says single rider
+160,8235,Pool,false,Recorded source explicitly says indoor splash pool
+160,6178,Walkthrough,false,Recorded source explicitly says museum
+160,6154,Walkthrough,false,Fairytale Forest curated walkthrough
+160,6170,Coaster,true,Baron 1898 curated classification
+160,6163,Coaster,true,Python curated classification
+160,6167,Coaster,true,Joris en de Draak curated classification
+160,7356,Coaster,true,Max and Moritz curated classification
+160,6177,Coaster,true,Vogel Rok curated classification
+160,6166,Water ride,true,De Vliegende Hollander curated classification
+160,6185,Water ride,true,Pirana curated classification
+160,6188,Dark ride,true,Fata Morgana curated classification
+160,6189,Dark ride,true,Symbolica curated classification
+160,6165,Dark ride,true,Droomvlucht curated classification
+160,6173,Dark ride,true,Carnaval Festival curated classification
+160,14114,Dark ride,true,Danse Macabre curated classification
+4,7306,Separate queue,false,Recorded source explicitly says single rider
+4,7278,Separate queue,false,Recorded source explicitly says single rider
+64,17607,Separate queue,false,Recorded source explicitly says single rider
+64,16645,Separate queue,false,Recorded source explicitly says single rider
+64,15384,Separate queue,false,Recorded source explicitly says single rider
+64,16652,Separate queue,false,Recorded source explicitly says single rider
+64,13113,Separate queue,false,Recorded source explicitly says single rider
+1,4636,Coaster,true,Octonauts source name explicitly says Rollercoaster Adventure
+275,8041,Coaster,true,Flounder source name explicitly says Flying Fish Coaster
+51,5737,Coaster,true,Eurosat source name explicitly says CanCan Coaster
+51,5611,Coaster,true,Poseidon source name explicitly says Water rollercoaster
+51,5603,Coaster,true,blue fire source name explicitly says Megacoaster
+51,5602,Coaster,true,WODAN source name explicitly says Timburcoaster
+64,8721,Coaster,true,Jurassic World source name explicitly says VelociCoaster
+64,6004,Coaster,true,The Incredible Hulk source name explicitly says Coaster
+51,13504,Separate queue,false,Recorded source explicitly prefixes Voltron Nevera with VirtualLine
+51,11753,Separate queue,false,Recorded source explicitly prefixes Voletarium with VirtualLine
+51,11754,Separate queue,false,Recorded source explicitly prefixes Water Rollercoaster Poseidon with VirtualLine
