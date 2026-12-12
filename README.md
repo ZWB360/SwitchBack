@@ -126,25 +126,7 @@ schema, sample bodies, park IDs, and usage-terms findings.
 
 ## Architecture and storage
 
-```mermaid
-flowchart LR
-    API[Queue-Times JSON] --> C[Python collector]
-    C --> R[Immutable Parquet + JSON evidence]
-    C --> L[Append-only collection log]
-    R --> C2[Lossless compaction + incremental raw cache]
-    C2 --> D[dbt staging / dimensions / facts / marts]
-    L --> D
-    D --> W[Versioned DuckDB publication]
-    W --> U[Streamlit dashboard]
-    W --> REST[Read-only FastAPI]
-    EAPI[Weather / holidays / published hours] --> R
-    R --> S[Optional PySpark lakehouse]
-    S --> E[Bronze and silver Delta tables]
-    A[Dagster assets + schedules] --> C
-    A --> D
-    R --> B[Incremental checksummed backups]
-    B --> AZ[Azure Blob Storage]
-```
+![SwitchBack data platform architecture and system design](docs/images/architecture.png)
 
 The live dataset defaults to `data/live`, configurable with `RQ_DATA_DIR`. Demo
 data default to `data/demo`.
