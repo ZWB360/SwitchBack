@@ -107,3 +107,231 @@ def test_forecast_api_preserves_model_identity_and_enforces_filters(api_settings
         assert client.get("/v1/parks/6/forecast-horizons?model=invalid").status_code == 422
         assert client.get("/v1/parks/6/forecast-evaluation?ride_id=101").json()["count"] == 0
         assert client.get("/v1/parks/6/forecast-evaluation").json()["data"][0]["mae_minutes"] == 3
+
+
+def test_mobile_pwa_routes_serve_shell_without_leaking_api_key(api_settings: Settings) -> None:
+    with TestClient(create_app(api_settings)) as client:
+        root = client.get("/", follow_redirects=False)
+        assert root.status_code == 307 and root.headers["location"] == "/app"
+        app_page = client.get("/app")
+        assert app_page.status_code == 200 and "SWITCHBACK" in app_page.text
+        assert api_settings.api_key not in app_page.text
+        cfg = client.get("/app/config")
+        assert cfg.status_code == 200
+        body = cfg.json()
+        assert body["requires_api_key"] is True
+        assert api_settings.api_key not in cfg.text
+        manifest = client.get("/manifest.webmanifest")
+        assert manifest.status_code == 200 and manifest.json()["short_name"] == "SwitchBack"
+        sw = client.get("/sw.js")
+        assert sw.status_code == 200 and "switchback-pwa" in sw.text
+        icon = client.get("/icon.svg")
+        assert icon.status_code == 200 and "<svg" in icon.text
+
+
+def test_live_raw_tail_overlay_and_today_series(api_settings: Settings) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from ridequeues.ingestion.storage import write_wait_times
+
+    now = datetime.now(UTC) + timedelta(minutes=2)
+    earlier = now - timedelta(minutes=15)
+    for ts, wait in [(earlier, 45), (now, 30)]:
+        write_wait_times(
+            [
+                {
+                    "cycle_id": "c1",
+                    "park_id": 6,
+                    "ride_id": 100,
+                    "ride_name": "Space Mountain",
+                    "land_name": "Tomorrowland",
+                    "land_id": 1,
+                    "observed_at": ts,
+                    "source_updated_at": ts,
+                    "wait_minutes": wait,
+                    "is_open": True,
+                    "is_demo": False,
+                    "payload_json": "{}",
+                }
+            ],
+            api_settings,
+            park_id=6,
+            observed_at=ts,
+            cycle_id="c1",
+        )
+
+    with TestClient(
+        create_app(api_settings), headers={"X-API-Key": api_settings.api_key}
+    ) as client:
+        live = client.get("/v1/parks/6/live")
+        assert live.status_code == 200
+        body = live.json()
+        assert body["live_source"] == "raw_tail"
+        assert body["count"] == 1
+        row = body["data"][0]
+        assert row["ride_name"] == "Space Mountain"
+        assert row["wait_minutes"] == 30
+        assert row["wait_change_15m"] == -15
+
+        today = client.get("/v1/parks/6/rides/100/today?hours=12")
+        assert today.status_code == 200
+        series = today.json()
+        assert series["source"] == "raw_tail"
+        assert [p["wait_minutes"] for p in series["data"]] == [45, 30]
+
+
+def test_actual_waits_endpoints_and_live_summary(api_settings: Settings) -> None:
+    with TestClient(create_app(api_settings)) as anon:
+        assert anon.post("/v1/actual-waits", json={}).status_code == 401
+        assert anon.get("/v1/parks/6/actual-waits").status_code == 401
+
+    with TestClient(
+        create_app(api_settings), headers={"X-API-Key": api_settings.api_key}
+    ) as client:
+        # Invalid bounds rejected with 422
+        bad_order = client.post(
+            "/v1/actual-waits",
+            json={
+                "park_id": 6,
+                "ride_id": 100,
+                "ride_name": "Space Mountain",
+                "entered_at": "2026-12-18T20:30:00Z",
+                "boarded_at": "2026-12-18T20:00:00Z",
+                "actual_minutes": 10.0,
+            },
+        )
+        assert bad_order.status_code == 422
+
+        too_long = client.post(
+            "/v1/actual-waits",
+            json={
+                "park_id": 6,
+                "ride_id": 100,
+                "ride_name": "Space Mountain",
+                "entered_at": "2026-12-18T14:00:00Z",
+                "boarded_at": "2026-12-18T21:00:00Z",
+                "actual_minutes": 420.0,
+            },
+        )
+        assert too_long.status_code == 422
+
+        # Submit two valid stopwatch timings for ride 100
+        first = client.post(
+            "/v1/actual-waits",
+            json={
+                "park_id": 6,
+                "ride_id": 100,
+                "ride_name": "Space Mountain",
+                "entered_at": "2026-12-18T20:00:00Z",
+                "boarded_at": "2026-12-18T20:22:00Z",
+                "actual_minutes": 22.0,
+                "posted_minutes": 30,
+                "submitted_by": "Zach",
+            },
+        )
+        assert first.status_code == 200
+        assert first.json()["data"]["bias_minutes"] == -8.0
+
+        second = client.post(
+            "/v1/actual-waits",
+            json={
+                "park_id": 6,
+                "ride_id": 100,
+                "ride_name": "Space Mountain",
+                "entered_at": "2026-12-18T21:00:00Z",
+                "boarded_at": "2026-12-18T21:26:00Z",
+                "actual_minutes": 26.0,
+                "posted_minutes": 30,
+                "submitted_by": "Alex",
+            },
+        )
+        assert second.status_code == 200
+        assert second.json()["data"]["bias_minutes"] == -4.0
+
+        listing = client.get("/v1/parks/6/actual-waits?ride_id=100").json()
+        assert listing["count"] == 2
+        assert listing["summary"]["100"] == {
+            "sample_count": 2,
+            "avg_actual_minutes": 24.0,
+            "avg_bias_minutes": -6.0,
+        }
+
+        live = client.get("/v1/parks/6/live").json()
+        ride_row = live["data"][0]
+        assert ride_row["actual_wait_summary"] == {
+            "sample_count": 2,
+            "avg_actual_minutes": 24.0,
+            "avg_bias_minutes": -6.0,
+        }
+
+
+def test_live_endpoint_overlays_cached_themeparks_enrichment(api_settings: Settings) -> None:
+    from datetime import UTC, datetime
+
+    from ridequeues.enrichment import _cache
+
+    entity_id = "75ea578a-adc8-4116-a54d-dccb60765ef9"
+    now = datetime.now(UTC)
+    _cache(api_settings, "themeparks_park_map:6", {"entity_id": entity_id}, now)
+    _cache(
+        api_settings,
+        f"themeparks_live:{entity_id}",
+        {
+            "liveData": [
+                {
+                    "id": "ride-100",
+                    "name": "Space Mountain",
+                    "entityType": "ATTRACTION",
+                    "status": "DOWN",
+                    "queue": {
+                        "SINGLE_RIDER": {"waitTime": 10},
+                        "RETURN_TIME": {
+                            "state": "AVAILABLE",
+                            "returnStart": "2026-12-18T15:00:00-05:00",
+                        },
+                    },
+                },
+                {
+                    "id": "show-1",
+                    "name": "Festival of Fantasy Parade",
+                    "entityType": "SHOW",
+                    "status": "OPERATING",
+                    "showtimes": [{"startTime": "2026-12-18T15:00:00-05:00"}],
+                },
+            ]
+        },
+        now,
+    )
+    _cache(
+        api_settings,
+        f"themeparks_children:{entity_id}",
+        {
+            "children": [
+                {
+                    "id": "ride-100",
+                    "name": "Space Mountain",
+                    "location": {"latitude": 28.4191, "longitude": -81.5771},
+                }
+            ]
+        },
+        now,
+    )
+
+    with duckdb.connect(str(api_settings.warehouse_dir / "versions" / "api-test.duckdb")) as db:
+        db.execute(
+            "create or replace table mart_live_board as select 6 park_id, 100 ride_id, 'Space Mountain' ride_name, 'Tomorrowland' land_name, 20 wait_minutes, true is_open, false is_stale, current_timestamp observed_at"
+        )
+
+    with TestClient(
+        create_app(api_settings), headers={"X-API-Key": api_settings.api_key}
+    ) as client:
+        body = client.get("/v1/parks/6/live").json()
+    assert body["themeparks_enriched"] is True
+    assert "ThemeParks.wiki" in body["attribution"]
+    assert len(body["shows"]) == 1
+    assert body["shows"][0]["name"] == "Festival of Fantasy Parade"
+    ride = body["data"][0]
+    assert ride["operating_status"] == "DOWN"
+    assert ride["single_rider_wait"] == 10
+    assert ride["lightning_lane"]["state"] == "AVAILABLE"
+    assert (ride["ride_lat"], ride["ride_lon"]) == (28.4191, -81.5771)

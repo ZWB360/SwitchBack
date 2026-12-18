@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     # previous publication's DuckDB free-block share meets this threshold (and at least
     # 256 MiB is free), reclaiming pages left by incremental deletes/replacements. 0 disables.
     warehouse_compact_free_ratio: float = Field(default=0.25, ge=0.0, le=0.95)
+    # Rolling hot window (in days) kept inside the DuckDB warehouse for small VPS hosts.
+    # 0 keeps full history; > 0 retains the newest N days anchored to the dataset's latest
+    # timestamp while keeping immutable raw files on disk untouched for off-site backups.
+    warehouse_hot_days: int = Field(default=0, ge=0, le=3650)
     # The longest one dbt command of a build (seed, run, or the tested build's build)
     # may take before it is stopped; the build then fails and publishes nothing. A
     # full-history run took 18-26 minutes on the live warehouse in October 2026, and
@@ -61,6 +65,8 @@ class Settings(BaseSettings):
     # At most a day: far larger values overflow Windows' wait timer in subprocess.
     dbt_timeout_minutes: int = Field(default=60, ge=1, le=1440)
     enable_enrichment: bool = False
+    themeparks_live_enabled: bool = True
+    dashboard_enabled: bool = True
     api_enabled: bool = False
     api_host: str = "127.0.0.1"
     api_port: int = Field(default=8502, ge=1, le=65535)

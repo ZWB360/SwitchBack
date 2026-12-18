@@ -1,0 +1,50 @@
+# Cheap VPS deployment override (4-8 GB RAM Linux host, e.g. Hetzner CAX21 / CPX21).
+#
+# Run from the project root (builds locally):
+#   docker compose -f docker-compose.yml -f deploy/compose.vps.yml up --build -d
+# Or pull the prebuilt multi-arch GHCR image (set RQ_IMAGE=ghcr.io/<owner>/<repo>:latest in .env):
+#   docker compose -f docker-compose.yml -f deploy/compose.vps.yml pull && \
+#   docker compose -f docker-compose.yml -f deploy/compose.vps.yml --profile tunnel up -d
+services:
+  dashboard:
+    image: "${RQ_IMAGE:-switchback:local}"
+    env_file:
+      - path: .env
+        required: true
+    ports:
+      - "127.0.0.1:8502:8502"
+    environment:
+      RQ_DATA_DIR: /data/live
+      RQ_DATA_ROOT: /data
+      RQ_IS_DEMO: "false"
+      RQ_PARKS_FILE: /app/parks.local.yml
+      RQ_PARK_SELECTION_MODE: yaml
+      RQ_DASHBOARD_ENABLED: "${RQ_DASHBOARD_ENABLED:-false}"
+      RQ_DUCKDB_MEMORY_LIMIT: "${RQ_DUCKDB_MEMORY_LIMIT:-2GB}"
+      RQ_WAREHOUSE_HOT_DAYS: "${RQ_WAREHOUSE_HOT_DAYS:-45}"
+      RQ_WAREHOUSE_RETAIN_VERSIONS: "${RQ_WAREHOUSE_RETAIN_VERSIONS:-2}"
+      RQ_WAREHOUSE_COMPACT_FREE_RATIO: "${RQ_WAREHOUSE_COMPACT_FREE_RATIO:-0.25}"
+      RQ_DBT_TIMEOUT_MINUTES: "${RQ_DBT_TIMEOUT_MINUTES:-30}"
+      RQ_ENABLE_COLLECTOR: "true"
+      RQ_SEPARATE_MODEL_WORKER: "true"
+      RQ_ENABLE_ENRICHMENT: "true"
+      RQ_THEMEPARKS_LIVE_ENABLED: "${RQ_THEMEPARKS_LIVE_ENABLED:-true}"
+      RQ_WEATHER_ENABLED: "true"
+      RQ_ENABLE_BACKUPS: "${RQ_ENABLE_BACKUPS:-true}"
+      RQ_BACKUP_DIR: /data/backups
+      RQ_API_ENABLED: "true"
+      RQ_API_HOST: 0.0.0.0
+      RQ_API_PORT: "8502"
+    volumes:
+      - ./parks.local.yml:/app/parks.local.yml:ro
+      - "${RQ_BACKUP_CERT_HOST_DIR:-./.empty-certs}:/certs:ro"
+    mem_limit: 5g
+
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - dashboard
+    restart: unless-stopped
+    mem_limit: 256m

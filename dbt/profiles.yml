@@ -7,6 +7,7 @@ ridequeues:
       threads: 2
       settings:
         TimeZone: UTC
+        memory_limit: "{{ env_var('RQ_DUCKDB_MEMORY_LIMIT', '4GB') }}"
     snowflake:
       type: snowflake
       account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"

@@ -203,8 +203,22 @@ def main() -> int:
     port = int(os.environ.get("PORT", "8501"))
     if not 1 <= port <= 65535:
         raise ValueError("PORT must be between 1 and 65535")
-    if settings.api_enabled and settings.api_port == port:
+    if settings.dashboard_enabled and settings.api_enabled and settings.api_port == port:
         raise ValueError("API and dashboard ports must be different")
+    has_any_child = any(
+        (
+            settings.dashboard_enabled,
+            enable_collector,
+            not demo and settings.enable_enrichment,
+            settings.enable_backups,
+            settings.api_enabled,
+        )
+    )
+    if not has_any_child:
+        raise ValueError(
+            "No service workers enabled; enable RQ_DASHBOARD_ENABLED, RQ_API_ENABLED, "
+            "or a background worker"
+        )
     from ridequeues.ingestion.storage import initialize_raw
     from ridequeues.warehouse import build_warehouse, published_database
 
@@ -231,21 +245,22 @@ def main() -> int:
         signum: signal.signal(signum, shutdown) for signum in (signal.SIGTERM, signal.SIGINT)
     }
     try:
-        children.append(
-            _spawn_child(
-                [
-                    sys.executable,
-                    "-m",
-                    "streamlit",
-                    "run",
-                    "app.py",
-                    "--server.address=0.0.0.0",
-                    f"--server.port={port}",
-                    "--server.headless=true",
-                    "--browser.gatherUsageStats=false",
-                ],
+        if settings.dashboard_enabled:
+            children.append(
+                _spawn_child(
+                    [
+                        sys.executable,
+                        "-m",
+                        "streamlit",
+                        "run",
+                        "app.py",
+                        "--server.address=0.0.0.0",
+                        f"--server.port={port}",
+                        "--server.headless=true",
+                        "--browser.gatherUsageStats=false",
+                    ],
+                )
             )
-        )
         if enable_collector:
             command = [
                 sys.executable,

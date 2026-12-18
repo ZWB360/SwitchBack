@@ -10,10 +10,28 @@ from typing import Annotated, Any, Literal
 
 import duckdb
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, Security
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.security import APIKeyHeader
+from pydantic import BaseModel, Field
 
-from ridequeues.config import Settings
+from ridequeues.actual_waits import list_actual_waits, record_actual_wait
+from ridequeues.config import Settings, load_park_ids
+from ridequeues.live_tail import read_live_raw_overlay, read_ride_today_series
+from ridequeues.mobile_app import ICON_SVG, MANIFEST_JSON, MOBILE_APP_HTML, SERVICE_WORKER_JS
+from ridequeues.themeparks_live import enrich_live_rides_with_themeparks
 from ridequeues.warehouse import published_database
+
+
+class ActualWaitSubmission(BaseModel):
+    park_id: int = Field(ge=1)
+    ride_id: int = Field(ge=1)
+    ride_name: str = Field(min_length=1, max_length=160)
+    entered_at: datetime
+    boarded_at: datetime
+    actual_minutes: float = Field(ge=0, le=360)
+    posted_minutes: int | None = Field(default=None, ge=0, le=600)
+    submitted_by: str = Field(default="", max_length=40)
+    note: str = Field(default="", max_length=200)
 
 
 def _safe_value(value: Any) -> Any:
@@ -84,6 +102,58 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(422, "Use an ordered date range of no more than 366 days")
         return first, last
 
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        return RedirectResponse(url="/app", status_code=307)
+
+    @app.get("/app", include_in_schema=False)
+    def mobile_app() -> HTMLResponse:
+        return HTMLResponse(
+            content=MOBILE_APP_HTML,
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    @app.get("/app/config", include_in_schema=False)
+    def mobile_app_config() -> JSONResponse:
+        favorite_ids: list[int] = []
+        if configured.parks_file.is_file():
+            try:
+                favorite_ids = load_park_ids(configured.parks_file)
+            except (OSError, ValueError):
+                favorite_ids = []
+        return JSONResponse(
+            content={
+                "requires_api_key": bool(configured.api_key),
+                "park_selection_mode": configured.park_selection_mode,
+                "favorite_park_ids": favorite_ids,
+            },
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    def manifest() -> JSONResponse:
+        return JSONResponse(
+            content=MANIFEST_JSON,
+            media_type="application/manifest+json",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
+
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker() -> Response:
+        return Response(
+            content=SERVICE_WORKER_JS,
+            media_type="application/javascript",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    @app.get("/icon.svg", include_in_schema=False)
+    def app_icon() -> Response:
+        return Response(
+            content=ICON_SVG,
+            media_type="image/svg+xml",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
     @app.get("/health", tags=["Health"])
     def health() -> dict[str, str]:
         try:
@@ -124,6 +194,109 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                order by wait_minutes desc nulls last, ride_id""",
             [park_id, fresh_only, open_only],
         )
+
+    @app.get("/v1/parks/{park_id}/live", dependencies=protected, tags=["Parks"])
+    def live_rides(response: Response, park_id: int) -> dict[str, Any]:
+        payload = read(
+            response,
+            "select * from mart_live_board where park_id=? order by wait_minutes desc nulls last, ride_id",
+            [park_id],
+        )
+        rows, freshest_at, live_source = read_live_raw_overlay(
+            configured,
+            park_id,
+            payload["data"],
+            payload["built_at"],
+        )
+        enriched, shows, used_tp = enrich_live_rides_with_themeparks(configured, park_id, rows)
+        _, actual_summary = list_actual_waits(configured, park_id, limit=1)
+        for row in enriched:
+            rid = row.get("ride_id")
+            row["actual_wait_summary"] = (
+                actual_summary.get(int(rid)) if isinstance(rid, int) else None
+            )
+        attribution = (
+            "Powered by Queue-Times.com & ThemeParks.wiki" if used_tp else payload["attribution"]
+        )
+        response.headers["Cache-Control"] = "private, max-age=15"
+        return {
+            **payload,
+            "attribution": attribution,
+            "live_source": live_source,
+            "live_observed_at": freshest_at,
+            "themeparks_enriched": used_tp,
+            "shows": shows,
+            "count": len(enriched),
+            "data": enriched,
+        }
+
+    @app.post("/v1/actual-waits", dependencies=protected, tags=["Actual Waits"])
+    def create_actual_wait(submission: ActualWaitSubmission) -> dict[str, Any]:
+        try:
+            saved = record_actual_wait(
+                configured,
+                park_id=submission.park_id,
+                ride_id=submission.ride_id,
+                ride_name=submission.ride_name,
+                entered_at=submission.entered_at,
+                boarded_at=submission.boarded_at,
+                actual_minutes=submission.actual_minutes,
+                posted_minutes=submission.posted_minutes,
+                submitted_by=submission.submitted_by,
+                note=submission.note,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {"status": "recorded", "data": saved}
+
+    @app.get("/v1/parks/{park_id}/actual-waits", dependencies=protected, tags=["Actual Waits"])
+    def park_actual_waits(
+        park_id: int,
+        ride_id: int | None = None,
+        limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    ) -> dict[str, Any]:
+        entries, summary = list_actual_waits(configured, park_id, ride_id=ride_id, limit=limit)
+        return {
+            "park_id": park_id,
+            "count": len(entries),
+            "summary": {str(k): v for k, v in summary.items()},
+            "data": entries,
+        }
+
+    @app.get("/v1/parks/{park_id}/rides/{ride_id}/today", dependencies=protected, tags=["Parks"])
+    def ride_today(
+        response: Response,
+        park_id: int,
+        ride_id: int,
+        hours: Annotated[int, Query(ge=1, le=24)] = 12,
+    ) -> dict[str, Any]:
+        points = read_ride_today_series(configured, park_id, ride_id, hours=hours)
+        if not points:
+            # Fall back to the latest local day in published DuckDB when raw tail has no recent files.
+            payload = read(
+                response,
+                """select observed_at, wait_minutes, is_open
+                   from fact_wait_observation
+                   where park_id=? and ride_id=?
+                     and local_date=(select max(local_date) from fact_wait_observation where park_id=? and ride_id=?)
+                   order by observed_at limit 200""",
+                [park_id, ride_id, park_id, ride_id],
+            )
+            return {
+                "park_id": park_id,
+                "ride_id": ride_id,
+                "source": "warehouse_latest_day",
+                "count": payload["count"],
+                "data": payload["data"],
+            }
+        response.headers["Cache-Control"] = "private, max-age=30"
+        return {
+            "park_id": park_id,
+            "ride_id": ride_id,
+            "source": "raw_tail",
+            "count": len(points),
+            "data": points,
+        }
 
     @app.get("/v1/parks/{park_id}/daily", dependencies=protected, tags=["History"])
     def daily(

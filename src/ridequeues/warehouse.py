@@ -12,7 +12,7 @@ import sys
 import time
 import uuid
 from collections.abc import Collection
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import duckdb
@@ -183,6 +183,9 @@ def _register_raw(candidate: Path, settings: Settings) -> dict[str, int]:
                 connection.execute(
                     f"CREATE OR REPLACE TABLE raw_{name}_delta AS SELECT * FROM raw_{name} WHERE false"
                 )
+        hot_days = getattr(settings, "warehouse_hot_days", 0)
+        if hot_days > 0:
+            _apply_hot_window(connection, hot_days)
         connection.execute("""CREATE OR REPLACE TABLE warehouse_timezone_changes AS
             WITH catalogue AS (SELECT park_id,timezone FROM raw_parks QUALIFY row_number() OVER(PARTITION BY park_id ORDER BY observed_at DESC)=1),
             registry AS (SELECT park_id,timezone FROM raw_park_registry QUALIFY row_number() OVER(PARTITION BY park_id ORDER BY observed_at DESC)=1)
@@ -223,6 +226,48 @@ def _register_raw(candidate: Path, settings: Settings) -> dict[str, int]:
     return counts
 
 
+def _apply_hot_window(connection: duckdb.DuckDBPyConnection, hot_days: int) -> int:
+    """Prune high-volume raw tables inside the candidate DB to the newest ``hot_days``.
+
+    Raw files on disk are never modified. Dimension/reference tables (``raw_parks``,
+    ``raw_park_registry``, ``raw_ride_overrides``, ``raw_holidays``) are retained whole.
+    """
+    anchor_row = connection.execute(
+        "SELECT COALESCE((SELECT max(observed_at) FROM raw_wait_times), (SELECT max(observed_at) FROM raw_collection_log))"
+    ).fetchone()
+    if anchor_row is None or anchor_row[0] is None:
+        return 0
+    anchor: datetime = anchor_row[0]
+    cutoff_ts = anchor - timedelta(days=hot_days)
+    cutoff_date = cutoff_ts.date()
+    pruned = 0
+    for table, column, cutoff in (
+        ("raw_wait_times", "observed_at", cutoff_ts),
+        ("raw_wait_times_delta", "observed_at", cutoff_ts),
+        ("raw_collection_log", "observed_at", cutoff_ts),
+        ("raw_collection_log_delta", "observed_at", cutoff_ts),
+        ("raw_cycle_log", "observed_at", cutoff_ts),
+        ("raw_cycle_log_delta", "observed_at", cutoff_ts),
+        ("raw_weather", "valid_at", cutoff_ts),
+        ("raw_weather_delta", "valid_at", cutoff_ts),
+        ("raw_operating_hours", "local_date", cutoff_date),
+        ("raw_operating_hours_delta", "local_date", cutoff_date),
+    ):
+        before = connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()
+        connection.execute(f'DELETE FROM "{table}" WHERE "{column}" < ?', [cutoff])
+        after = connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()
+        if before is not None and after is not None:
+            pruned += int(before[0]) - int(after[0])
+    if pruned:
+        LOGGER.info(
+            "Applied %d-day rolling hot window (cutoff %s): pruned %d raw rows from candidate DB",
+            hot_days,
+            cutoff_ts.isoformat(),
+            pruned,
+        )
+    return pruned
+
+
 def _build_fingerprint(settings: Settings) -> str:
     digest = hashlib.sha256()
     for path in sorted(_project_dir().rglob("*")):
@@ -233,21 +278,20 @@ def _build_fingerprint(settings: Settings) -> str:
         ):
             digest.update(path.relative_to(_project_dir()).as_posix().encode())
             digest.update(path.read_bytes())
-    digest.update(
-        json.dumps(
-            {
-                "storage": STORAGE_VERSION,
-                "stale": settings.stale_after_minutes,
-                "gap": settings.gap_threshold_minutes,
-                "threshold": settings.park_open_threshold,
-                "is_demo": settings.is_demo,
-                "origin": str(settings.raw_dir.resolve()),
-                "forecast_training_days": settings.forecast_training_days,
-                "forecast_min_days": settings.forecast_min_days,
-            },
-            sort_keys=True,
-        ).encode()
-    )
+    fingerprint_config: dict[str, object] = {
+        "storage": STORAGE_VERSION,
+        "stale": settings.stale_after_minutes,
+        "gap": settings.gap_threshold_minutes,
+        "threshold": settings.park_open_threshold,
+        "is_demo": settings.is_demo,
+        "origin": str(settings.raw_dir.resolve()),
+        "forecast_training_days": settings.forecast_training_days,
+        "forecast_min_days": settings.forecast_min_days,
+    }
+    hot_days = getattr(settings, "warehouse_hot_days", 0)
+    if hot_days > 0:
+        fingerprint_config["warehouse_hot_days"] = hot_days
+    digest.update(json.dumps(fingerprint_config, sort_keys=True).encode())
     digest.update(Path(__file__).with_name("forecasting.py").read_bytes())
     for name, schema in OPTIONAL_SCHEMAS.items():
         digest.update(name.encode())
@@ -446,6 +490,16 @@ def build_warehouse(
                         "SELECT fingerprint,history_refreshed_at FROM warehouse_build_state"
                     ).fetchone()
                     free_ratio, free_bytes = _free_block_stats(reader)
+                    hot_span_exceeded = False
+                    hot_days = getattr(settings, "warehouse_hot_days", 0)
+                    if hot_days > 0:
+                        span_row = reader.execute(
+                            "SELECT min(observed_at), max(observed_at) FROM fact_wait_observation"
+                        ).fetchone()
+                        if span_row and span_row[0] is not None and span_row[1] is not None:
+                            hot_span_exceeded = (span_row[1] - span_row[0]) > timedelta(
+                                days=hot_days + 1
+                            )
                 if state and state[0] == fingerprint:
                     previous_history = state[1]
                     age_minutes_prev = (
@@ -459,7 +513,12 @@ def build_warehouse(
                         else age_minutes_prev >= getattr(settings, "analytics_refresh_minutes", 60)
                     )
                     compact_ratio = getattr(settings, "warehouse_compact_free_ratio", 0.25)
-                    if (
+                    if history_due_if_incremental and hot_span_exceeded:
+                        LOGGER.info(
+                            "Refreshing warehouse with a fresh build to enforce %d-day rolling hot window",
+                            hot_days,
+                        )
+                    elif (
                         history_due_if_incremental
                         and compact_ratio > 0
                         and free_ratio >= compact_ratio

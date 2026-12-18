@@ -219,3 +219,148 @@ def test_free_block_compaction_triggers_fresh_build_only_when_due_and_bloated(
         ).fetchone()  # type: ignore[misc]
     assert free_after < free_blocks
     assert compacted.stat().st_size < first.stat().st_size
+
+
+def test_hot_window_setting_bounds_and_fingerprint(tmp_path: Path) -> None:
+    base = Settings(_env_file=None, data_dir=tmp_path)
+    assert base.warehouse_hot_days == 0
+    zero_fp = warehouse._build_fingerprint(base)
+
+    hot = base.model_copy(update={"warehouse_hot_days": 45})
+    assert warehouse._build_fingerprint(hot) != zero_fp
+
+    for bad_days in (-1, 3651):
+        with pytest.raises(ValueError, match="warehouse_hot_days"):
+            Settings(_env_file=None, data_dir=tmp_path, warehouse_hot_days=bad_days)
+
+
+def test_apply_hot_window_prunes_raw_tables_without_touching_disk_or_dimensions(
+    tmp_path: Path,
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from ridequeues.ingestion.storage import (
+        initialize_raw,
+        write_collection_log,
+        write_parks,
+        write_wait_times,
+    )
+
+    settings = Settings(_env_file=None, data_dir=tmp_path, is_demo=False, warehouse_hot_days=2)
+    initialize_raw(settings)
+    anchor = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
+    write_parks(
+        [
+            {
+                "park_id": 16,
+                "park_name": "Disneyland",
+                "operator": "Disney",
+                "country": "United States",
+                "continent": "North America",
+                "lat": 33.81,
+                "lon": -117.92,
+                "timezone": "America/Los_Angeles",
+                "observed_at": anchor - timedelta(days=5),
+                "is_demo": False,
+            }
+        ],
+        settings,
+        observed_at=anchor - timedelta(days=5),
+        cycle_id="c-park",
+    )
+
+    for day_offset in range(5):
+        ts = anchor - timedelta(days=day_offset)
+        cid = f"c-{day_offset}"
+        write_wait_times(
+            [
+                {
+                    "cycle_id": cid,
+                    "park_id": 16,
+                    "ride_id": 100,
+                    "ride_name": "Space Mountain",
+                    "land_name": "Tomorrowland",
+                    "land_id": 1,
+                    "observed_at": ts,
+                    "source_updated_at": ts,
+                    "wait_minutes": 20 + day_offset,
+                    "is_open": True,
+                    "is_demo": False,
+                    "payload_json": "{}",
+                }
+            ],
+            settings,
+            park_id=16,
+            observed_at=ts,
+            cycle_id=cid,
+        )
+        write_collection_log(
+            [
+                {
+                    "cycle_id": cid,
+                    "park_id": 16,
+                    "observed_at": ts,
+                    "status": "ok",
+                    "http_status": 200,
+                    "ride_count": 1,
+                    "error_message": None,
+                    "latency_ms": 50,
+                    "is_demo": False,
+                }
+            ],
+            settings,
+            park_id=16,
+            observed_at=ts,
+            cycle_id=cid,
+        )
+
+    raw_files_before = sorted(
+        p.relative_to(settings.raw_dir) for p in settings.raw_dir.rglob("*.parquet")
+    )
+    candidate = tmp_path / "candidate.duckdb"
+    warehouse._register_raw(candidate, settings)
+
+    # All original raw Parquet files on disk remain completely untouched.
+    raw_files_after = {p.relative_to(settings.raw_dir) for p in settings.raw_dir.rglob("*.parquet")}
+    assert set(raw_files_before) <= raw_files_after
+
+    with duckdb.connect(str(candidate), read_only=True) as con:
+        waits = con.execute(
+            "SELECT observed_at FROM raw_wait_times ORDER BY observed_at"
+        ).fetchall()
+        logs = con.execute(
+            "SELECT observed_at FROM raw_collection_log ORDER BY observed_at"
+        ).fetchall()
+        parks = con.execute("SELECT count(*) FROM raw_parks").fetchone()
+        dirty = con.execute("SELECT count(*) FROM warehouse_dirty_polls").fetchone()
+
+    # Days 0, 1, 2 (inclusive of cutoff anchor - 2d) retained; days 3 and 4 pruned.
+    assert len(waits) == 3
+    assert len(logs) == 3
+    assert dirty == (3,)
+    # Dimension table raw_parks is retained whole even though observed_at is 5 days old.
+    assert parks == (1,)
+
+
+def test_hot_window_triggers_fresh_rebuild_when_fact_span_exceeds_window(
+    stub_build: Settings,
+) -> None:
+    hot = stub_build.model_copy(update={"warehouse_hot_days": 2})
+    first = build_warehouse(hot, refresh_history=True)
+    with duckdb.connect(str(first)) as con:
+        con.execute(
+            """CREATE OR REPLACE TABLE fact_wait_observation AS
+               SELECT timestamptz '2026-12-10 12:00:00+00' AS observed_at
+               UNION ALL
+               SELECT timestamptz '2026-12-18 12:00:00+00' AS observed_at"""
+        )
+
+    # Non-history warm build stays incremental.
+    warm = build_warehouse(hot, refresh_history=False)
+    with duckdb.connect(str(warm), read_only=True) as con:
+        assert con.execute("SELECT incremental FROM warehouse_metadata").fetchone() == (True,)
+
+    # History-due build sees 8-day span > (hot_days + 1 = 3) and forces a fresh rebuild.
+    pruned = build_warehouse(hot, refresh_history=True)
+    with duckdb.connect(str(pruned), read_only=True) as con:
+        assert con.execute("SELECT incremental FROM warehouse_metadata").fetchone() == (False,)
