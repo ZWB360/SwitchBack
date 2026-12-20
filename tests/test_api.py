@@ -147,6 +147,49 @@ def test_ride_history_returns_daily_and_hourly_buckets(api_settings: Settings) -
         assert client.get("/v1/parks/6/rides/100/history?days=99").status_code == 422
 
 
+def test_live_endpoint_exposes_park_context_weather_hours_and_typical(
+    api_settings: Settings,
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime.now(UTC)
+    with duckdb.connect(str(api_settings.warehouse_dir / "versions" / "api-test.duckdb")) as db:
+        db.execute(
+            """create table mart_weather_current as
+               select 6 park_id, current_timestamp valid_at, 20.0 temperature_c, 0 weather_code, 0.0 precipitation_mm"""
+        )
+        db.execute(
+            """create table mart_operating_hours as
+               select 6 park_id, current_date local_date, ? opens_at, ? closes_at,
+                      'OPERATING' entry_type, 'America/New_York' timezone""",
+            [now - timedelta(hours=1), now + timedelta(hours=4)],
+        )
+        for day_offset in (1, 2, 3):
+            ts = now - timedelta(days=day_offset)
+            db.execute(
+                """insert into fact_wait_observation values
+                   (100, 6, ?, ?, 40, true, ?, false, false, 1, false)""",
+                [ts, ts, ts.date()],
+            )
+    with TestClient(
+        create_app(api_settings), headers={"X-API-Key": api_settings.api_key}
+    ) as client:
+        res = client.get("/v1/parks/6/live")
+        assert res.status_code == 200
+        body = res.json()
+        ctx = body["park_context"]
+        assert ctx["weather"]["temp_f"] == 68
+        assert ctx["weather"]["condition"] == "Clear"
+        assert ctx["hours"]["is_within_hours"] is True
+        assert ctx["hours"]["today_label"] is not None
+        assert ctx["crowd_baseline"]["typical_median_wait"] == 40
+        assert ctx["crowd_baseline"]["typical_days"] >= 2
+        assert ctx["crowd_baseline"]["delta_pct"] == -50
+        ride = body["data"][0]
+        assert ride["typical_wait_minutes"] == 40
+        assert ride["typical_delta_minutes"] == -20
+
+
 def test_live_raw_tail_overlay_and_today_series(api_settings: Settings) -> None:
     from datetime import UTC, datetime, timedelta
 

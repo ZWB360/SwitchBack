@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v13";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v14";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -329,6 +329,9 @@ MOBILE_APP_HTML = """<!doctype html>
     .d-line strong { color: var(--pine); font-weight: 700; }
     .d-line.closed-state { font-size: 16px; line-height: 1.25; }
     .d-line.closed-state strong { font-size: 20px; font-weight: 800; color: var(--brass); letter-spacing: -0.015em; }
+    .d-context {
+      margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.35;
+    }
     .closed-hero {
       margin: 18px 0 8px; padding: 34px 22px; text-align: center;
       background: var(--paper-soft); border: 1px solid var(--rule-strong); border-radius: 18px;
@@ -849,6 +852,7 @@ MOBILE_APP_HTML = """<!doctype html>
         <div class="dispatch">
           <div>
             <div class="d-line" id="dispatch-summary"><strong>Loading park…</strong></div>
+            <div class="d-context hidden" id="dispatch-context"></div>
             <div class="d-pick" id="dispatch-pick"></div>
           </div>
           <svg id="dispatch-spark" class="d-spark" viewBox="0 0 76 28" aria-hidden="true"></svg>
@@ -1045,6 +1049,7 @@ MOBILE_APP_HTML = """<!doctype html>
           <div class="big-trend" id="sh-change"></div>
         </div>
         <div class="sh-kv-col">
+          <div id="sh-usual-row" class="hidden">Usual now<strong id="sh-usual">—</strong></div>
           <div id="sh-ll-row" class="hidden">Lightning Lane<strong id="sh-ll" style="color:var(--ll-color)">—</strong></div>
           <div id="sh-sr-row" class="hidden">Single Rider<strong id="sh-sr" style="color:var(--sr-color)">—</strong></div>
           <div>Updated<strong id="sh-age">—</strong></div>
@@ -1099,8 +1104,9 @@ MOBILE_APP_HTML = """<!doctype html>
     const LS_THEME = "switchback_theme_v1";
 
     const SHORT_NAMES = {
+      57: "Great America", 33: "Discovery Kingdom", 293: "Hurricane Harbor Concord",
       16: "Disneyland", 17: "California Adv.", 66: "Universal LA", 61: "Knott's",
-      32: "Magic Mountain", 20: "SeaWorld SD", 279: "Legoland CA",
+      32: "Magic Mountain", 41: "Hurricane Harbor LA", 20: "SeaWorld SD", 279: "Legoland CA",
       50: "Cedar Point", 60: "Kings Island", 59: "Carowinds",
       15: "Hersheypark", 55: "Dollywood", 10: "Silver Dollar City", 23: "Busch Gardens",
       58: "Canada's Wonderland",
@@ -1123,6 +1129,10 @@ MOBILE_APP_HTML = """<!doctype html>
       10: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Time_Traveler_%28Silver_Dollar_City%29_10.jpg/1280px-Time_Traveler_%28Silver_Dollar_City%29_10.jpg",
       23: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Busch_Gardens_Williamsburg_Main_Gate.jpg/1280px-Busch_Gardens_Williamsburg_Main_Gate.jpg",
       58: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Wonder_Mountain%2C_Canada%27s_Wonderland%2C_June_2018.jpg/1280px-Wonder_Mountain%2C_Canada%27s_Wonderland%2C_June_2018.jpg",
+      57: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/California%27s_Great_America_2.JPG/1280px-California%27s_Great_America_2.JPG",
+      33: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Six_Flags_Discovery_Kingdom_%2826761737233%29.jpg/1280px-Six_Flags_Discovery_Kingdom_%2826761737233%29.jpg",
+      293: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Hurricane_Harbor_Great_America_-_Wikivoyage_Pagebanner.jpg/1280px-Hurricane_Harbor_Great_America_-_Wikivoyage_Pagebanner.jpg",
+      41: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Six_Flags_Hurricane_Harbor_LA_Entrance.jpg/1280px-Six_Flags_Hurricane_Harbor_LA_Entrance.jpg",
       6: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Cinderella_Castle%2C_Magic_Kingdom_%282026%29.jpg/1280px-Cinderella_Castle%2C_Magic_Kingdom_%282026%29.jpg",
       5: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Spaceship_Earth%2C_EPCOT.jpg/1280px-Spaceship_Earth%2C_EPCOT.jpg",
       64: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Universal_Islands_of_Adventure%2C_Orlando.jpg/1280px-Universal_Islands_of_Adventure%2C_Orlando.jpg",
@@ -1612,6 +1622,10 @@ MOBILE_APP_HTML = """<!doctype html>
       if (st === "DOWN") metaParts.push(`<span class="m-down">Temporarily Paused</span>`);
       else if (st === "REFURBISHMENT") metaParts.push(`<span>Refurbishment</span>`);
       if (isDeal) metaParts.push(`<span class="m-deal">★ Deal ≤ ${wl.threshold}m</span>`);
+      if (open && r.typical_delta_minutes != null) {
+        if (r.typical_delta_minutes <= -10) metaParts.push(`<span class="m-deal">${Math.abs(r.typical_delta_minutes)}m below usual</span>`);
+        else if (r.typical_delta_minutes >= 15) metaParts.push(`<span class="m-rise">+${r.typical_delta_minutes}m above usual</span>`);
+      }
       if (r.wait_change_15m != null && r.wait_change_15m <= -5) metaParts.push(`<span class="m-drop">↓ ${Math.abs(r.wait_change_15m)}m</span>`);
       else if (r.wait_change_15m != null && r.wait_change_15m >= 5) metaParts.push(`<span class="m-rise">↑ ${r.wait_change_15m}m</span>`);
       if (r.single_rider_wait != null) metaParts.push(`<span class="m-sr">SR ${formatWaitShort(r.single_rider_wait)}</span>`);
@@ -1671,12 +1685,39 @@ MOBILE_APP_HTML = """<!doctype html>
       const waits = openRides.map((r) => r.wait_minutes).filter((w) => w != null).sort((a, b) => a - b);
       const med = waits.length ? waits[Math.floor(waits.length / 2)] : null;
       const isClosed = openRides.length === 0;
-      const mood = isClosed ? "Park Closed" : med == null ? "Park open" : med <= 20 ? "Light crowds" : med <= 35 ? "Pleasant crowds" : med <= 50 ? "Busy midday" : "Peak crowds";
+      const pctx = lastMeta?.park_context || {};
+      const cb = pctx.crowd_baseline;
+      let mood = isClosed ? "Park Closed" : med == null ? "Park open" : med <= 20 ? "Light crowds" : med <= 35 ? "Pleasant crowds" : med <= 50 ? "Busy midday" : "Peak crowds";
+      if (!isClosed && cb && cb.delta_pct != null && cb.typical_days >= 2) {
+        if (cb.delta_pct <= -15) mood = `Lighter than usual (${cb.delta_pct}%)`;
+        else if (cb.delta_pct >= 15) mood = `Busier than usual (+${cb.delta_pct}%)`;
+        else mood = "Typical crowds";
+      }
       const summaryEl = document.getElementById("dispatch-summary");
       summaryEl.classList.toggle("closed-state", isClosed);
       summaryEl.innerHTML = isClosed
         ? `<strong>Park Closed</strong> · 0 rides open`
         : `<strong>${mood}</strong> · ${openRides.length} open${med != null ? ` · ${med === 0 ? "No Wait" : `${med}m`} med` : ""}`;
+
+      const ctxParts = [];
+      const hrs = pctx.hours;
+      if (hrs) {
+        if (!isClosed && hrs.today_label) ctxParts.push(`Open ${hrs.today_label}`);
+        else if (hrs.next_open_label) ctxParts.push(hrs.next_open_label);
+        else if (hrs.today_label) ctxParts.push(`Hours ${hrs.today_label}`);
+      }
+      const wx = pctx.weather;
+      if (wx && wx.temp_f != null) {
+        ctxParts.push(`${wx.temp_f}°F${wx.condition ? ` ${wx.condition}` : ""}`);
+      }
+      const ctxEl = document.getElementById("dispatch-context");
+      if (ctxParts.length) {
+        ctxEl.textContent = ctxParts.join(" · ");
+        ctxEl.classList.remove("hidden");
+      } else {
+        ctxEl.textContent = "";
+        ctxEl.classList.add("hidden");
+      }
       renderDispatchSparkline(waits);
 
       // Best nearby / shortest pick (prefer real queued rides >= 5m over 0m walkthroughs)
@@ -2234,6 +2275,14 @@ MOBILE_APP_HTML = """<!doctype html>
       if (ch != null && ch < 0) { chEl.textContent = `Dropping ↓ ${Math.abs(ch)}m in 15m`; chEl.style.color = "var(--drop-color)"; }
       else if (ch != null && ch > 0) { chEl.textContent = `Rising ↑ ${ch}m in 15m`; chEl.style.color = "var(--rise-color)"; }
       else { chEl.textContent = "Steady over last 15m"; chEl.style.color = "var(--muted)"; }
+
+      const hasTypical = ride.typical_wait_minutes != null && (ride.typical_days || 0) >= 2;
+      document.getElementById("sh-usual-row").classList.toggle("hidden", !hasTypical);
+      if (hasTypical) {
+        const d = ride.typical_delta_minutes;
+        const deltaTxt = d != null && d <= -10 ? ` (${Math.abs(d)}m lower)` : d != null && d >= 15 ? ` (+${d}m higher)` : "";
+        document.getElementById("sh-usual").textContent = `${formatWaitShort(ride.typical_wait_minutes)}${deltaTxt}`;
+      }
 
       const ll = formatLL(ride.lightning_lane);
       document.getElementById("sh-ll-row").classList.toggle("hidden", !ll);

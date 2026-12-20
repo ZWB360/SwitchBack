@@ -95,6 +95,17 @@ def resolve_themeparks_entity_id(
                 for c in candidates
                 if _strip_park_suffix(_normalized_name(c["name"])) in stripped_names
             ]
+        if not matches:
+            matches = [
+                c
+                for c in candidates
+                if len(_normalized_name(c["name"])) >= 6
+                and any(
+                    _normalized_name(c["name"]) in target or target in _normalized_name(c["name"])
+                    for target in stripped_names
+                    if len(target) >= 6
+                )
+            ]
 
         park_lat = park.get("lat")
         park_lon = park.get("lon")

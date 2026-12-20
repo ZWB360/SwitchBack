@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hmac
 import math
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from decimal import Decimal
 from typing import Annotated, Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import duckdb
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, Security
@@ -40,6 +41,213 @@ def _safe_value(value: Any) -> Any:
     if isinstance(value, float) and not math.isfinite(value):
         return None
     return value
+
+
+def _weather_condition(code: int | None) -> str:
+    if code is None:
+        return ""
+    if code == 0:
+        return "Clear"
+    if code in (1, 2):
+        return "Partly Cloudy"
+    if code == 3:
+        return "Cloudy"
+    if code in (45, 48):
+        return "Fog"
+    if code in (51, 53, 55, 56, 57):
+        return "Drizzle"
+    if code in (61, 63, 65, 66, 67, 80, 81, 82):
+        return "Rain"
+    if code in (71, 73, 75, 77, 85, 86):
+        return "Snow"
+    if code in (95, 96, 99):
+        return "Storm"
+    return "Fair"
+
+
+def _format_clock_12h(dt: datetime) -> str:
+    hour = dt.hour % 12 or 12
+    suffix = "AM" if dt.hour < 12 else "PM"
+    return f"{hour}:{dt.minute:02d} {suffix}" if dt.minute else f"{hour} {suffix}"
+
+
+def _read_live_context(
+    settings: Settings,
+    park_id: int,
+    enriched_rides: list[dict[str, Any]],
+) -> tuple[dict[int, tuple[int, int]], dict[str, Any]]:
+    """Fetch per-ride typical waits, park crowd baseline, weather, and hours from published DuckDB."""
+    ride_typicals: dict[int, tuple[int, int]] = {}
+    context: dict[str, Any] = {
+        "weather": None,
+        "hours": None,
+        "crowd_baseline": None,
+    }
+    try:
+        db_path = published_database(settings)
+    except (FileNotFoundError, ValueError, OSError):
+        return ride_typicals, context
+
+    now_utc = datetime.now(UTC)
+    utc_hour = now_utc.hour
+    try:
+        with duckdb.connect(str(db_path), read_only=True) as db:
+            db.execute("SET TimeZone = 'UTC'")
+            # 1. Per-ride typical wait for this hour (+/- 1h) across recent 30 days
+            try:
+                rows = db.execute(
+                    """select ride_id,
+                              cast(round(median(wait_minutes)) as integer) as typical_wait,
+                              cast(count(distinct local_date) as integer) as typical_days
+                       from fact_wait_observation
+                       where park_id = ?
+                         and is_open and wait_minutes is not null
+                         and local_date >= current_date - 30
+                         and (
+                           abs(extract(hour from observed_at) - ?) <= 1
+                           or abs(extract(hour from observed_at) - ?) >= 23
+                         )
+                       group by ride_id""",
+                    [park_id, utc_hour, utc_hour],
+                ).fetchall()
+                for rid, tw, tdays in rows:
+                    if rid is not None and tw is not None and tdays is not None:
+                        ride_typicals[int(rid)] = (int(tw), int(tdays))
+            except duckdb.Error:
+                pass
+
+            # 2. Park-relative crowd baseline for this hour (+/- 1h) across recent 30 days
+            try:
+                crow = db.execute(
+                    """select cast(round(median(wait_minutes)) as integer) as typical_med,
+                              cast(count(distinct local_date) as integer) as typical_days
+                       from fact_wait_observation
+                       where park_id = ?
+                         and is_open and wait_minutes is not null
+                         and local_date >= current_date - 30
+                         and (
+                           abs(extract(hour from observed_at) - ?) <= 1
+                           or abs(extract(hour from observed_at) - ?) >= 23
+                         )""",
+                    [park_id, utc_hour, utc_hour],
+                ).fetchone()
+                if crow and crow[0] is not None and crow[1] is not None:
+                    typ_med, typ_days = int(crow[0]), int(crow[1])
+                    open_waits = sorted(
+                        int(r["wait_minutes"])
+                        for r in enriched_rides
+                        if r.get("wait_minutes") is not None
+                        and (
+                            r.get("operational_status") == "OPERATING"
+                            or (
+                                r.get("is_open")
+                                and r.get("operational_status") not in ("DOWN", "REFURBISHMENT")
+                            )
+                        )
+                    )
+                    live_med = open_waits[len(open_waits) // 2] if open_waits else None
+                    delta_pct: int | None = None
+                    if live_med is not None and typ_days >= 2 and typ_med >= 5:
+                        delta_pct = round(((live_med - typ_med) / typ_med) * 100)
+                    context["crowd_baseline"] = {
+                        "typical_median_wait": typ_med,
+                        "typical_days": typ_days,
+                        "delta_pct": delta_pct,
+                    }
+            except duckdb.Error:
+                pass
+
+            # 3. Current weather from mart_weather_current
+            try:
+                wrow = db.execute(
+                    """select temperature_c, weather_code, precipitation_mm
+                       from mart_weather_current
+                       where park_id = ?
+                       order by valid_at desc
+                       limit 1""",
+                    [park_id],
+                ).fetchone()
+                if wrow and wrow[0] is not None:
+                    tc = float(wrow[0])
+                    if math.isfinite(tc):
+                        wcode = int(wrow[1]) if wrow[1] is not None else None
+                        precip = float(wrow[2]) if wrow[2] is not None else 0.0
+                        context["weather"] = {
+                            "temp_f": round(tc * 9.0 / 5.0 + 32.0),
+                            "temp_c": round(tc),
+                            "condition": _weather_condition(wcode),
+                            "precipitation_mm": round(precip, 1) if math.isfinite(precip) else 0.0,
+                        }
+            except duckdb.Error:
+                pass
+
+            # 4. Operating hours from mart_operating_hours
+            try:
+                hrows = db.execute(
+                    """select local_date, opens_at, closes_at, timezone
+                       from mart_operating_hours
+                       where park_id = ?
+                         and upper(coalesce(entry_type, '')) = 'OPERATING'
+                         and opens_at is not null and closes_at is not null
+                         and local_date >= current_date - 1
+                       order by local_date, opens_at
+                       limit 14""",
+                    [park_id],
+                ).fetchall()
+                if hrows:
+                    tz_name = str(hrows[0][3] or "UTC")
+                    tz: tzinfo
+                    try:
+                        tz = ZoneInfo(tz_name)
+                    except ZoneInfoNotFoundError:
+                        tz = UTC
+                    now_local = now_utc.astimezone(tz)
+                    today_local = now_local.date()
+                    today_row = None
+                    next_row = None
+                    for ldate, opens_at, closes_at, _ in hrows:
+                        op = (
+                            opens_at.replace(tzinfo=UTC)
+                            if opens_at.tzinfo is None
+                            else opens_at.astimezone(UTC)
+                        )
+                        cl = (
+                            closes_at.replace(tzinfo=UTC)
+                            if closes_at.tzinfo is None
+                            else closes_at.astimezone(UTC)
+                        )
+                        if (op <= now_utc <= cl or ldate == today_local) and today_row is None:
+                            today_row = (ldate, op, cl)
+                        if op > now_utc and next_row is None:
+                            next_row = (ldate, op, cl)
+                    today_label: str | None = None
+                    is_within = False
+                    if today_row is not None:
+                        _, op, cl = today_row
+                        today_label = f"{_format_clock_12h(op.astimezone(tz))} – {_format_clock_12h(cl.astimezone(tz))}"
+                        is_within = op <= now_utc <= cl
+                    next_label: str | None = None
+                    if not is_within and next_row is not None:
+                        _, op, _ = next_row
+                        op_local = op.astimezone(tz)
+                        day_diff = (op_local.date() - today_local).days
+                        if day_diff == 0:
+                            day_word = "today"
+                        elif day_diff == 1:
+                            day_word = "tomorrow"
+                        else:
+                            day_word = op_local.strftime("%a %b ") + str(op_local.day)
+                        next_label = f"Opens {day_word} {_format_clock_12h(op_local)}"
+                    context["hours"] = {
+                        "today_label": today_label,
+                        "is_within_hours": is_within,
+                        "next_open_label": next_label,
+                    }
+            except duckdb.Error:
+                pass
+    except duckdb.Error:
+        pass
+    return ride_typicals, context
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -211,11 +419,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         enriched, shows, used_tp = enrich_live_rides_with_themeparks(configured, park_id, rows)
         _, actual_summary = list_actual_waits(configured, park_id, limit=1)
+        ride_typicals, park_context = _read_live_context(configured, park_id, enriched)
         for row in enriched:
             rid = row.get("ride_id")
             row["actual_wait_summary"] = (
                 actual_summary.get(int(rid)) if isinstance(rid, int) else None
             )
+            typ = ride_typicals.get(int(rid)) if isinstance(rid, int) else None
+            if typ is not None:
+                typ_wait, typ_days = typ
+                row["typical_wait_minutes"] = typ_wait
+                row["typical_days"] = typ_days
+                wm = row.get("wait_minutes")
+                row["typical_delta_minutes"] = (
+                    int(wm) - typ_wait if isinstance(wm, int) and typ_days >= 2 else None
+                )
+            else:
+                row["typical_wait_minutes"] = None
+                row["typical_days"] = 0
+                row["typical_delta_minutes"] = None
         attribution = (
             "Powered by Queue-Times.com & ThemeParks.wiki" if used_tp else payload["attribution"]
         )
@@ -226,6 +448,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "live_source": live_source,
             "live_observed_at": freshest_at,
             "themeparks_enriched": used_tp,
+            "park_context": park_context,
             "shows": shows,
             "count": len(enriched),
             "data": enriched,
