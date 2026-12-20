@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v8";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v9";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -326,6 +326,26 @@ MOBILE_APP_HTML = """<!doctype html>
     }
     .d-line { font-size: 13px; color: var(--muted); line-height: 1.35; }
     .d-line strong { color: var(--pine); font-weight: 700; }
+    .d-line.closed-state { font-size: 16px; line-height: 1.25; }
+    .d-line.closed-state strong { font-size: 20px; font-weight: 800; color: var(--brass); letter-spacing: -0.015em; }
+    .closed-hero {
+      margin: 18px 0 8px; padding: 34px 22px; text-align: center;
+      background: var(--paper-soft); border: 1px solid var(--rule-strong); border-radius: 18px;
+    }
+    .closed-kicker {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--brass); margin-bottom: 6px;
+    }
+    .closed-title {
+      font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); line-height: 1.12;
+    }
+    .closed-sub {
+      margin: 10px auto 0; max-width: 360px; font-size: 14px; color: var(--muted); line-height: 1.45;
+    }
+    .closed-btn {
+      margin-top: 18px; background: var(--cta-bg); color: var(--cta-fg); border: none;
+      border-radius: 999px; padding: 10px 20px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+    }
     .d-pick {
       margin-top: 4px; font-size: 13px; color: var(--tier-low); font-weight: 700;
       cursor: pointer;
@@ -1482,9 +1502,13 @@ MOBILE_APP_HTML = """<!doctype html>
       const openRides = currentRides.filter((r) => rideStatus(r) === "OPERATING" || (r.is_open && rideStatus(r) !== "DOWN" && rideStatus(r) !== "REFURBISHMENT"));
       const waits = openRides.map((r) => r.wait_minutes).filter((w) => w != null).sort((a, b) => a - b);
       const med = waits.length ? waits[Math.floor(waits.length / 2)] : null;
-      const mood = med == null ? "Park closed or quiet" : med <= 20 ? "Light crowds" : med <= 35 ? "Pleasant crowds" : med <= 50 ? "Busy midday" : "Peak crowds";
-      document.getElementById("dispatch-summary").innerHTML =
-        `<strong>${mood}</strong> · ${openRides.length} open${med != null ? ` · ${med === 0 ? "No Wait" : `${med}m`} med` : ""}`;
+      const isClosed = openRides.length === 0;
+      const mood = isClosed ? "Park Closed" : med == null ? "Park open" : med <= 20 ? "Light crowds" : med <= 35 ? "Pleasant crowds" : med <= 50 ? "Busy midday" : "Peak crowds";
+      const summaryEl = document.getElementById("dispatch-summary");
+      summaryEl.classList.toggle("closed-state", isClosed);
+      summaryEl.innerHTML = isClosed
+        ? `<strong>Park Closed</strong> · 0 rides open`
+        : `<strong>${mood}</strong> · ${openRides.length} open${med != null ? ` · ${med === 0 ? "No Wait" : `${med}m`} med` : ""}`;
       renderDispatchSparkline(waits);
 
       // Best nearby / shortest pick (prefer real queued rides >= 5m over 0m walkthroughs)
@@ -1521,7 +1545,23 @@ MOBILE_APP_HTML = """<!doctype html>
 
       const container = document.getElementById("ride-list");
       if (!list.length) {
-        container.innerHTML = `<div class="empty">No rides match this filter right now.</div>`;
+        if (isClosed && !q && currentFilter !== "down") {
+          container.innerHTML = `<div class="closed-hero">
+            <div class="closed-kicker">Currently Closed</div>
+            <div class="closed-title">Park is closed right now</div>
+            <p class="closed-sub">${currentRides.length
+              ? `All ${currentRides.length} tracked attractions are closed or off-season. You can still browse rides and historical wait trends.`
+              : "No open attractions are reported for this park right now."}</p>
+            ${currentRides.length ? `<button class="closed-btn" id="show-all-rides-btn" type="button">Browse all ${currentRides.length} rides</button>` : ""}
+          </div>`;
+          document.getElementById("show-all-rides-btn")?.addEventListener("click", () => {
+            currentFilter = "all";
+            document.querySelectorAll("#filter-chips .tab").forEach((c) => c.classList.toggle("active", c.dataset.filter === "all"));
+            renderLive();
+          });
+        } else {
+          container.innerHTML = `<div class="empty">No rides match this filter right now.</div>`;
+        }
         return;
       }
 
@@ -1654,8 +1694,10 @@ MOBILE_APP_HTML = """<!doctype html>
       listPane.innerHTML = (selected
         ? `<div class="land-hdr"><span class="land-name">Selected on Map</span><span class="land-rule"></span><span class="land-walk">Tap for sheet</span></div>${renderRideRow(selected, true)}`
         : "")
-        + `<div class="land-hdr" style="margin-top:12px;"><span class="land-name">Other Mapped Rides</span><span class="land-rule"></span></div>`
-        + others.map((r) => renderRideRow(r, true)).join("");
+        + (others.length
+          ? `<div class="land-hdr" style="margin-top:12px;"><span class="land-name">Other Mapped Rides</span><span class="land-rule"></span></div>`
+            + others.map((r) => renderRideRow(r, true)).join("")
+          : "");
     }
 
     // ---- Plan Tab ----
