@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v11";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v12";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -447,6 +447,9 @@ MOBILE_APP_HTML = """<!doctype html>
       border-top: 1px solid var(--rule); border-bottom: 1.5px solid var(--brass);
     }
     .leaflet-map { width: 100%; height: 100%; background: var(--map-bg); z-index: 1; }
+    .map-canvas.map-dark .leaflet-tile-pane {
+      filter: invert(94%) hue-rotate(172deg) brightness(86%) contrast(94%) saturate(0.75);
+    }
     .leaflet-control-attribution {
       font-size: 9px !important; background: rgba(13, 27, 21, 0.58) !important;
       color: rgba(247, 240, 224, 0.78) !important; padding: 1px 5px !important;
@@ -1774,11 +1777,12 @@ MOBILE_APP_HTML = """<!doctype html>
       }
     }
 
-    // ---- Interactive Park Map (Leaflet + Clean CartoDB / Satellite + MarkerCluster) ----
+    // ---- Interactive Park Map (Leaflet + Clean Esri Park Map / Satellite + MarkerCluster) ----
     function syncMapAppearance() {
       const canvas = document.getElementById("map-canvas");
       if (!canvas) return;
       const isNight = document.body.classList.contains("night");
+      canvas.classList.toggle("map-dark", isNight && mapStyle === "osm");
       document.getElementById("map-style-osm")?.classList.toggle("active", mapStyle === "osm");
       document.getElementById("map-style-sat")?.classList.toggle("active", mapStyle === "sat");
       if (!leafletMap || typeof L === "undefined") return;
@@ -1788,15 +1792,10 @@ MOBILE_APP_HTML = """<!doctype html>
           "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
           { maxZoom: 19, attribution: "Esri World Imagery" }
         ).addTo(leafletMap);
-      } else if (isNight) {
-        leafletTileLayer = L.tileLayer(
-          "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-          { subdomains: "abcd", maxZoom: 20, attribution: "&copy; OpenStreetMap &copy; CARTO" }
-        ).addTo(leafletMap);
       } else {
         leafletTileLayer = L.tileLayer(
-          "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-          { subdomains: "abcd", maxZoom: 20, attribution: "&copy; OpenStreetMap &copy; CARTO" }
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 19, attribution: "Esri, TomTom, Garmin, OSM" }
         ).addTo(leafletMap);
       }
     }
