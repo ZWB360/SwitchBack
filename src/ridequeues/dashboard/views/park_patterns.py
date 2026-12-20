@@ -47,7 +47,12 @@ def park_patterns(data: DashboardData, park: pd.Series, start: date, end: date) 
                 symbol="square",
                 size=37,
                 color=heatmap["avg_wait_minutes"],
-                colorscale=[[0, "#DDEFEA"], [0.45, "#3B9C90"], [0.75, "#EBC76E"], [1, "#D68B43"]],
+                colorscale=[
+                    [0, "#D9EFF2"],
+                    [0.35, "#0B6B7C"],
+                    [0.7, "#E6A83A"],
+                    [1, "#962362"],
+                ],
                 colorbar=dict(title="Wait · min"),
                 showscale=True,
             ),
@@ -110,7 +115,12 @@ def park_patterns(data: DashboardData, park: pd.Series, start: date, end: date) 
                         z=matrix.to_numpy(),
                         x=matrix.columns,
                         y=matrix.index,
-                        colorscale=[[0, "#E2F2ED"], [0.5, "#33978D"], [1, "#DCA049"]],
+                        colorscale=[
+                            [0, "#D9EFF2"],
+                            [0.4, "#0B6B7C"],
+                            [0.75, "#E6A83A"],
+                            [1, "#962362"],
+                        ],
                         colorbar=dict(title="Median · min"),
                         hoverongaps=False,
                         hovertemplate="%{y}<br>%{x} local · %{z:.1f} min<extra></extra>",
@@ -122,8 +132,8 @@ def park_patterns(data: DashboardData, park: pd.Series, start: date, end: date) 
                 st.caption(
                     "Each colored cell is the SQL median of usable posted waits for one ride and one 15-minute local slot. Blank cells have no usable open reading; they do not establish that the ride was closed."
                 )
-                download(day_profile, f"ridelens-{park_id}-{selected_day}-day-profile.csv")
-    download(heatmap, f"ridelens-{park_id}-weekday-patterns.csv")
+                download(day_profile, f"switchback-{park_id}-{selected_day}-day-profile.csv")
+    download(heatmap, f"switchback-{park_id}-weekday-patterns.csv")
     with st.expander("Pattern methodology"):
         st.markdown(
             "The weekday heatmap groups distinct source updates by local weekday and hour within the comparison basket. The single-day heatmap uses precomputed ride/time-slot SQL marts. The 0–100 queue pressure index ranks each valid posted wait within that ride's own historical distribution, counts ties at their midpoint, averages within each ride/day, and then gives each available basket ride equal weight. A value near 50 is a typical historical percentile. The fixed basket contains eligible rides seen on every observed local date; coverage reports how much of it contributes that day. It is not estimated attendance."

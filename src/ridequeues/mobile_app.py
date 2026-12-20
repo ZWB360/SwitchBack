@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v4";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v5";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -605,6 +605,48 @@ MOBILE_APP_HTML = """<!doctype html>
     .park-opt strong { font-size: 15.5px; font-weight: 700; color: var(--ink); display: block; }
     .park-opt span { font-size: 12px; color: var(--muted); }
     .park-opt.active strong { color: var(--tier-low); }
+
+    /* Wide-Screen Desktop Companion Layout (>= 960px): Pocket Almanac + Sticky Living Map */
+    @media (min-width: 960px) {
+      .app-shell { max-width: 1200px; padding-bottom: 104px; }
+      .hero { height: 268px; border-radius: 0 0 24px 24px; }
+      .hero-top { padding: 20px 30px 0; }
+      .hero-bottom { padding: 86px 32px 0; }
+      .park-trigger { font-size: 40px; }
+      .folio { margin-top: 0; border-radius: 0; padding: 26px 32px 24px; }
+      body.desktop-split .folio {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(380px, 0.85fr);
+        column-gap: 36px;
+        align-items: start;
+      }
+      body.desktop-split .search-drawer,
+      body.desktop-split .banner,
+      body.desktop-split .foot-note { grid-column: 1 / -1; }
+      body.desktop-split #tab-live { grid-column: 1; }
+      body.desktop-split #tab-map {
+        display: block !important;
+        grid-column: 2;
+        position: sticky;
+        top: 22px;
+      }
+      body.desktop-split #tab-map .map-wrap { margin: 0; }
+      body.desktop-split #tab-map .map-canvas {
+        height: 410px;
+        border: 1px solid var(--rule);
+        border-radius: 18px;
+        box-shadow: 0 8px 26px rgba(10, 22, 16, 0.08);
+      }
+      body.desktop-split #tab-map .map-list-pane { padding: 14px 2px 0; }
+      .sheet-backdrop { align-items: center; padding: 24px; }
+      .sheet {
+        max-width: 540px; max-height: 86vh;
+        border-radius: 24px; border: 1.5px solid var(--brass);
+        padding: 18px 26px 26px;
+      }
+      .grabber { display: none; }
+      .dk .dk-lbl { display: inline; }
+    }
   </style>
 </head>
 <body>
@@ -1283,6 +1325,12 @@ MOBILE_APP_HTML = """<!doctype html>
       document.getElementById("settings-backdrop").classList.add("open");
     }
 
+    function syncDesktopSplit() {
+      const split = currentTab === "live" && window.innerWidth >= 960;
+      document.body.classList.toggle("desktop-split", split);
+      return split;
+    }
+
     function setTab(tab) {
       currentTab = tab;
       document.querySelectorAll(".dk").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
@@ -1290,6 +1338,7 @@ MOBILE_APP_HTML = """<!doctype html>
       document.getElementById("tab-map").classList.toggle("hidden", tab !== "map");
       document.getElementById("tab-plan").classList.toggle("hidden", tab !== "plan");
       document.getElementById("tab-watchlist").classList.toggle("hidden", tab !== "watchlist");
+      const split = syncDesktopSplit();
       if (tab === "watchlist") {
         document.getElementById("watch-alert-dot").classList.remove("show");
         renderWatchlist();
@@ -1299,6 +1348,7 @@ MOBILE_APP_HTML = """<!doctype html>
         renderMap();
       } else {
         renderLive();
+        if (split) renderMap();
       }
     }
 
@@ -1419,8 +1469,10 @@ MOBILE_APP_HTML = """<!doctype html>
         `<strong>${mood}</strong> · ${openRides.length} open${med != null ? ` · ${med}m med` : ""}`;
       renderDispatchSparkline(waits);
 
-      // Best nearby / shortest pick
-      const bestCandidates = openRides.filter((r) => r.wait_minutes != null).sort((a, b) => {
+      // Best nearby / shortest pick (prefer real queued rides >= 5m over 0m walkthroughs)
+      const queuedOpen = openRides.filter((r) => r.wait_minutes != null && r.wait_minutes >= 5);
+      const pool = queuedOpen.length ? queuedOpen : openRides.filter((r) => r.wait_minutes != null);
+      const bestCandidates = [...pool].sort((a, b) => {
         const scoreA = a.wait_minutes + (rideDistanceMeters(a) != null ? rideDistanceMeters(a) / 75 : 0);
         const scoreB = b.wait_minutes + (rideDistanceMeters(b) != null ? rideDistanceMeters(b) / 75 : 0);
         return scoreA - scoreB;
@@ -1886,7 +1938,11 @@ MOBILE_APP_HTML = """<!doctype html>
           : `Powered by <a href="https://queue-times.com/" target="_blank" rel="noopener">Queue-Times.com</a>`;
 
         showBanner(ageMin > 30 ? `Latest poll was ${relativeAge(obsIso)} — collector may be paused.` : "");
-        if (currentTab === "live") renderLive();
+        const split = syncDesktopSplit();
+        if (currentTab === "live") {
+          renderLive();
+          if (split) renderMap();
+        }
         else if (currentTab === "map") renderMap();
         else if (currentTab === "plan") renderPlan();
         else if (currentTab === "watchlist") renderWatchlist();
@@ -2129,6 +2185,10 @@ MOBILE_APP_HTML = """<!doctype html>
     });
     document.getElementById("sound-alert-toggle").addEventListener("change", (e) => {
       const p = getPrefs(); p.soundAlert = e.target.checked; savePrefs(p);
+    });
+
+    window.addEventListener("resize", () => {
+      if (syncDesktopSplit() && currentRides.length) renderMap();
     });
 
     if ("serviceWorker" in navigator) {
