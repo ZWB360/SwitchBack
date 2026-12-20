@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v5";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v6";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -875,7 +875,7 @@ MOBILE_APP_HTML = """<!doctype html>
         <div class="kv-line"><span>ThemeParks.wiki enrichment</span><span id="meta-tp">—</span></div>
         <div class="kv-line"><span>Latest poll</span><span id="meta-live-obs">—</span></div>
         <div class="kv-line"><span>Warehouse snapshot</span><span id="meta-version">—</span></div>
-        <div class="kv-line"><span>Tracked favorite parks</span><span id="meta-fav-count">—</span></div>
+        <div class="kv-line"><span>Tracked parks</span><span id="meta-fav-count">—</span></div>
       </div>
 
       <div style="padding:12px 0 0;">
@@ -960,6 +960,7 @@ MOBILE_APP_HTML = """<!doctype html>
       32: "Magic Mountain", 20: "SeaWorld SD", 279: "Legoland CA",
       50: "Cedar Point", 60: "Kings Island", 59: "Carowinds",
       15: "Hersheypark", 55: "Dollywood", 10: "Silver Dollar City", 23: "Busch Gardens",
+      58: "Canada's Wonderland",
     };
 
     // Curated public-license Wikimedia Commons landscape hero photography by Queue-Times park_id
@@ -978,6 +979,7 @@ MOBILE_APP_HTML = """<!doctype html>
       55: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Thunderhead_%28Dollywood%29_01.JPG/1280px-Thunderhead_%28Dollywood%29_01.JPG",
       10: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Time_Traveler_%28Silver_Dollar_City%29_10.jpg/1280px-Time_Traveler_%28Silver_Dollar_City%29_10.jpg",
       23: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Busch_Gardens_Williamsburg_Main_Gate.jpg/1280px-Busch_Gardens_Williamsburg_Main_Gate.jpg",
+      58: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Wonder_Mountain%2C_Canada%27s_Wonderland%2C_June_2018.jpg/1280px-Wonder_Mountain%2C_Canada%27s_Wonderland%2C_June_2018.jpg",
       6: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Cinderella_Castle%2C_Magic_Kingdom_%282026%29.jpg/1280px-Cinderella_Castle%2C_Magic_Kingdom_%282026%29.jpg",
       5: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Spaceship_Earth%2C_EPCOT.jpg/1280px-Spaceship_Earth%2C_EPCOT.jpg",
       64: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Universal_Islands_of_Adventure%2C_Orlando.jpg/1280px-Universal_Islands_of_Adventure%2C_Orlando.jpg",
@@ -988,7 +990,7 @@ MOBILE_APP_HTML = """<!doctype html>
     const ICON_LANTERN = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M12 2v2M7 8c0-2.2 2.2-4 5-4s5 1.8 5 4v7c0 2.2-2.2 4-5 4s-5-1.8-5-4V8zM7 11h10M9 21h6"/><circle cx="12" cy="13.5" r="1.4" fill="currentColor" stroke="none"/></svg>`;
     const ICON_SUN = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
 
-    let appConfig = { requires_api_key: false, favorite_park_ids: [] };
+    let appConfig = { requires_api_key: false, tracked_park_ids: [], favorite_park_ids: [] };
     let allParks = [];
     let currentParkId = null;
     let currentRides = [];
@@ -1289,13 +1291,12 @@ MOBILE_APP_HTML = """<!doctype html>
     }
 
     function orderedParks() {
-      const favs = appConfig.favorite_park_ids || [];
+      const tracked = appConfig.tracked_park_ids || [];
       const byId = new Map(allParks.map((p) => [p.park_id, p]));
-      const out = [];
-      favs.forEach((id) => { if (byId.has(id)) out.push(byId.get(id)); });
-      const seen = new Set(out.map((p) => p.park_id));
-      allParks.forEach((p) => { if (!seen.has(p.park_id)) out.push(p); });
-      return out;
+      if (appConfig.park_selection_mode === "yaml" && tracked.length) {
+        return tracked.map((id) => byId.get(id)).filter(Boolean);
+      }
+      return allParks;
     }
 
     function openParkPicker() {
@@ -1309,13 +1310,15 @@ MOBILE_APP_HTML = """<!doctype html>
       const list = orderedParks().filter((p) =>
         !needle || `${p.park_name} ${SHORT_NAMES[p.park_id] || ""} ${p.country || ""}`.toLowerCase().includes(needle)
       );
-      const favSet = new Set(appConfig.favorite_park_ids || []);
       document.getElementById("park-picker-list").innerHTML = list.slice(0, 60).map((p) => {
         const label = SHORT_NAMES[p.park_id] || p.park_name;
         const active = p.park_id === currentParkId ? "active" : "";
-        const sub = `${p.park_name}${favSet.has(p.park_id) ? " · Favorite" : ""}`;
+        const subParts = [];
+        if (label !== p.park_name) subParts.push(p.park_name);
+        if (p.country) subParts.push(p.country);
+        const sub = subParts.join(" · ");
         return `<button class="park-opt ${active}" data-pid="${p.park_id}" type="button">
-          <div><strong>${esc(label)}</strong><span>${esc(sub)}</span></div>
+          <div><strong>${esc(label)}</strong>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
           <span style="font-size:12px;font-weight:700;color:var(--brass);">${p.park_id === currentParkId ? "Active" : ""}</span>
         </button>`;
       }).join("") || `<div class="empty">No matching parks.</div>`;
@@ -1978,13 +1981,13 @@ MOBILE_APP_HTML = """<!doctype html>
       try {
         const cfg = await fetch("/app/config").then((r) => r.json());
         appConfig = cfg;
-        document.getElementById("meta-fav-count").textContent = String((cfg.favorite_park_ids || []).length || "All");
+        document.getElementById("meta-fav-count").textContent = String((cfg.tracked_park_ids || []).length || "All");
         const parksRes = await apiFetch("/v1/parks");
         allParks = parksRes.data || [];
+        const visibleParks = orderedParks();
         const saved = Number(localStorage.getItem(LS_PARK));
-        const favs = appConfig.favorite_park_ids || [];
-        const validIds = new Set(allParks.map((p) => p.park_id));
-        const initial = validIds.has(saved) ? saved : (favs.find((id) => validIds.has(id)) || allParks[0]?.park_id);
+        const validIds = new Set(visibleParks.map((p) => p.park_id));
+        const initial = validIds.has(saved) ? saved : visibleParks[0]?.park_id;
         if (initial) await loadPark(initial, false);
         flushPendingTimings();
         scheduleAutoRefresh();

@@ -120,6 +120,8 @@ def test_mobile_pwa_routes_serve_shell_without_leaking_api_key(api_settings: Set
         assert cfg.status_code == 200
         body = cfg.json()
         assert body["requires_api_key"] is True
+        assert body["favorite_park_ids"] == []
+        assert isinstance(body["tracked_park_ids"], list)
         assert api_settings.api_key not in cfg.text
         manifest = client.get("/manifest.webmanifest")
         assert manifest.status_code == 200 and manifest.json()["short_name"] == "SwitchBack"

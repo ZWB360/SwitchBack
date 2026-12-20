@@ -115,17 +115,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/app/config", include_in_schema=False)
     def mobile_app_config() -> JSONResponse:
-        favorite_ids: list[int] = []
+        tracked_ids: list[int] = []
         if configured.parks_file.is_file():
             try:
-                favorite_ids = load_park_ids(configured.parks_file)
+                tracked_ids = load_park_ids(configured.parks_file)
             except (OSError, ValueError):
-                favorite_ids = []
+                tracked_ids = []
         return JSONResponse(
             content={
                 "requires_api_key": bool(configured.api_key),
                 "park_selection_mode": configured.park_selection_mode,
-                "favorite_park_ids": favorite_ids,
+                "tracked_park_ids": tracked_ids,
+                "favorite_park_ids": [],
             },
             headers={"Cache-Control": "no-cache"},
         )
