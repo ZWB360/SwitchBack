@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v12";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v13";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -59,16 +59,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const network = fetch(req).then((resp) => {
-        if (resp && resp.status === 200 && resp.type === "basic") {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-        }
-        return resp;
-      }).catch(() => cached);
-      return cached || network;
-    })
+    fetch(req).then((resp) => {
+      if (resp && resp.status === 200 && resp.type === "basic") {
+        const copy = resp.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+      }
+      return resp;
+    }).catch(() => caches.match(req))
   );
 });
 """
@@ -1804,30 +1801,35 @@ MOBILE_APP_HTML = """<!doctype html>
       if (typeof L === "undefined") return null;
       if (!leafletMap) {
         leafletMap = L.map("leaflet-map", {
+          maxZoom: 19,
           zoomControl: true,
           attributionControl: true,
           tap: false,
         }).setView([33.8121, -117.9190], 16);
-        if (typeof L.markerClusterGroup === "function") {
-          leafletMarkerLayer = L.markerClusterGroup({
-            maxClusterRadius: 28,
-            disableClusteringAtZoom: 18,
-            spiderfyOnMaxZoom: true,
-            showCoverageOnHover: false,
-            iconCreateFunction: (cluster) => L.divIcon({
-              className: "lf-pin-icon",
-              html: `<div class="lf-cluster-badge">${cluster.getChildCount()}</div>`,
-              iconSize: [0, 0],
-              iconAnchor: [0, 0],
-            }),
-          }).addTo(leafletMap);
-        } else {
+        syncMapAppearance();
+        try {
+          if (typeof L.markerClusterGroup === "function") {
+            leafletMarkerLayer = L.markerClusterGroup({
+              maxClusterRadius: 28,
+              disableClusteringAtZoom: 18,
+              spiderfyOnMaxZoom: true,
+              showCoverageOnHover: false,
+              iconCreateFunction: (cluster) => L.divIcon({
+                className: "lf-pin-icon",
+                html: `<div class="lf-cluster-badge">${cluster.getChildCount()}</div>`,
+                iconSize: [0, 0],
+                iconAnchor: [0, 0],
+              }),
+            }).addTo(leafletMap);
+          } else {
+            leafletMarkerLayer = L.layerGroup().addTo(leafletMap);
+          }
+        } catch {
           leafletMarkerLayer = L.layerGroup().addTo(leafletMap);
         }
         leafletMap.on("zoomend", () => {
           if (currentRides.length) renderMap(false);
         });
-        syncMapAppearance();
       }
       return leafletMap;
     }
@@ -2326,9 +2328,9 @@ MOBILE_APP_HTML = """<!doctype html>
         const split = syncDesktopSplit();
         if (currentTab === "live") {
           renderLive();
-          if (split) renderMap();
+          if (split) { try { renderMap(); } catch (mapErr) { console.error(mapErr); } }
         }
-        else if (currentTab === "map") renderMap();
+        else if (currentTab === "map") { try { renderMap(); } catch (mapErr) { console.error(mapErr); } }
         else if (currentTab === "plan") renderPlan();
         else if (currentTab === "watchlist") renderWatchlist();
         if (showToastOnDone) showToast("Live waits refreshed");
