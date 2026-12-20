@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v10";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v11";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -89,7 +89,9 @@ MOBILE_APP_HTML = """<!doctype html>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
   <title>SwitchBack — Park Almanac</title>
   <style>
     :root {
@@ -445,9 +447,6 @@ MOBILE_APP_HTML = """<!doctype html>
       border-top: 1px solid var(--rule); border-bottom: 1.5px solid var(--brass);
     }
     .leaflet-map { width: 100%; height: 100%; background: var(--map-bg); z-index: 1; }
-    .map-canvas.osm-dark .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(165deg) brightness(86%) contrast(94%) saturate(0.75);
-    }
     .leaflet-control-attribution {
       font-size: 9px !important; background: rgba(13, 27, 21, 0.58) !important;
       color: rgba(247, 240, 224, 0.78) !important; padding: 1px 5px !important;
@@ -457,25 +456,42 @@ MOBILE_APP_HTML = """<!doctype html>
       background: rgba(13, 27, 21, 0.82) !important; color: #FBF6EB !important;
       border-color: rgba(229, 192, 114, 0.32) !important;
     }
-    .lf-pin-icon { background: none !important; border: none !important; }
+    .lf-pin-icon { background: none !important; border: none !important; overflow: visible !important; }
     .lf-pin-wrap {
+      width: max-content;
       display: flex; align-items: center; justify-content: center;
       transform: translate(-50%, -50%); cursor: pointer;
     }
     .pin-bubble {
-      min-width: 34px; height: 26px; padding: 0 7px; border-radius: 999px;
+      min-width: 34px; height: 26px; padding: 0 8px; border-radius: 999px;
       display: inline-flex; align-items: center; justify-content: center; gap: 3px;
       font-family: 'Bricolage Grotesque', system-ui, sans-serif;
       font-size: 12px; font-weight: 800; color: #FFFDF8; white-space: nowrap;
       border: 2px solid var(--paper); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
       transition: transform 0.14s ease, border-color 0.14s ease;
     }
+    .pin-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--tier-low); border: 2px solid var(--paper);
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .lf-cluster-badge {
+      min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px;
+      background: #173328; color: #FBF6EB; border: 2px solid var(--brass);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-size: 13px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      transform: translate(-50%, -50%);
+    }
     .pin-bubble.low { background: var(--tier-low); }
     .pin-bubble.mid { background: var(--tier-mid); }
     .pin-bubble.high { background: var(--tier-high); }
     .pin-bubble.down { background: #4E463C; font-size: 9.5px; letter-spacing: 0.03em; }
     body.night .pin-bubble.low, body.night .pin-bubble.mid, body.night .pin-bubble.high { color: #0B1914; }
-    .lf-pin-wrap.selected .pin-bubble { transform: scale(1.22); border-color: var(--brass); box-shadow: 0 0 0 3px rgba(229, 192, 114, 0.45), 0 5px 14px rgba(0, 0, 0, 0.45); }
+    .lf-pin-wrap.selected .pin-bubble { transform: scale(1.18); border-color: var(--brass); box-shadow: 0 0 0 3px rgba(229, 192, 114, 0.45), 0 5px 14px rgba(0, 0, 0, 0.45); }
+    .lf-pin-wrap.selected .pin-dot { transform: scale(1.35); border-color: var(--brass); }
     .lf-tooltip {
       background: var(--pine) !important; color: #FBF6EB !important;
       border: 1px solid var(--brass) !important; border-radius: 8px !important;
@@ -588,6 +604,18 @@ MOBILE_APP_HTML = """<!doctype html>
       box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.35);
     }
     .grabber { width: 38px; height: 4px; border-radius: 99px; background: var(--rule-strong); margin: 0 auto 14px; }
+    .sh-hero {
+      position: relative; height: 128px; margin: 0 0 14px;
+      overflow: hidden; border-radius: 14px; background: #142B21;
+      border: 1px solid var(--rule);
+    }
+    .sh-hero img {
+      width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block;
+    }
+    .sh-hero-fade {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(13, 27, 21, 0.14) 0%, rgba(13, 27, 21, 0.1) 45%, var(--sheet-bg) 100%);
+    }
     .sh-top {
       display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
       padding-bottom: 14px; border-bottom: 1px solid var(--rule);
@@ -624,32 +652,44 @@ MOBILE_APP_HTML = """<!doctype html>
       font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
       color: var(--muted); margin-bottom: 6px;
     }
-    .chart-wrap { width: 100%; height: 112px; position: relative; touch-action: none; margin-bottom: 10px; }
+    .chart-wrap { width: 100%; position: relative; touch-action: none; margin-bottom: 14px; }
+    .chart-grid { display: flex; align-items: stretch; gap: 10px; height: 112px; }
+    .chart-y {
+      display: flex; flex-direction: column; justify-content: space-between;
+      width: 34px; flex-shrink: 0; text-align: right; padding: 2px 0;
+      font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1;
+    }
+    .chart-svg-box { flex: 1; min-width: 0; height: 100%; position: relative; }
+    .chart-svg-box svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .chart-x {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 6px 0 0 44px; font-size: 11.5px; font-weight: 600; color: var(--muted);
+    }
     .chart-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin: 10px 0 6px;
+      margin: 12px 0 10px;
     }
     .chart-seg {
       display: inline-flex; background: var(--paper-soft); border: 1px solid var(--rule-strong);
       border-radius: 999px; padding: 2px; gap: 2px;
     }
     .chart-tab {
-      background: none; border: none; border-radius: 999px; padding: 4px 10px;
-      font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+      background: none; border: none; border-radius: 999px; padding: 5px 12px;
+      font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
     }
     .chart-tab.active { background: var(--cta-bg); color: var(--cta-fg); }
     .hist-strip {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
-      gap: 6px; margin: 2px 0 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+      gap: 8px; margin: 4px 0 14px;
     }
     .hist-day {
-      background: var(--paper-soft); border: 1px solid var(--rule); border-radius: 10px;
-      padding: 7px 5px; text-align: center;
+      background: var(--paper-soft); border: 1px solid var(--rule); border-radius: 12px;
+      padding: 10px 8px; text-align: center;
     }
-    .hist-day-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); }
-    .hist-day-avg { font-size: 14px; font-weight: 800; margin-top: 2px; line-height: 1.15; }
-    .hist-day-peak { font-size: 10px; color: var(--muted); margin-top: 2px; }
-    .hist-note { font-size: 11px; color: var(--muted); margin: -6px 0 12px; }
+    .hist-day-lbl { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+    .hist-day-avg { font-size: 16px; font-weight: 800; margin-top: 4px; line-height: 1.15; }
+    .hist-day-peak { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .hist-note { font-size: 11.5px; color: var(--muted); margin: -6px 0 14px; line-height: 1.4; }
     .chart-wrap svg { width: 100%; height: 100%; display: block; }
     .fc-strip {
       display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 15px;
@@ -986,6 +1026,10 @@ MOBILE_APP_HTML = """<!doctype html>
   <div id="detail-backdrop" class="sheet-backdrop" role="dialog" aria-modal="true">
     <div class="sheet">
       <div class="grabber"></div>
+      <div id="sh-hero-wrap" class="sh-hero hidden">
+        <img id="sh-hero-img" alt="" referrerpolicy="no-referrer" />
+        <div class="sh-hero-fade"></div>
+      </div>
       <div class="sh-top">
         <div>
           <div class="sh-kicker" id="sh-kicker">Land</div>
@@ -1084,6 +1128,41 @@ MOBILE_APP_HTML = """<!doctype html>
       64: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Universal_Islands_of_Adventure%2C_Orlando.jpg/1280px-Universal_Islands_of_Adventure%2C_Orlando.jpg",
       51: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Haupteingang_Europa-Park_Rust.jpg/1280px-Haupteingang_Europa-Park_Rust.jpg",
       160: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Efteling_The_House_of_the_Five_Senses.jpg/1280px-Efteling_The_House_of_the_Five_Senses.jpg",
+    };
+
+    // Curated Disneyland (park_id = 16) flagship attraction photos (Wikimedia Commons, verified)
+    const DISNEYLAND_RIDE_PHOTOS = {
+      284: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Space_Mountain%2C_Disneyland.jpg/960px-Space_Mountain%2C_Disneyland.jpg",
+      279: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Dlp_matterhorn.jpg/960px-Dlp_matterhorn.jpg",
+      326: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Disneyindytruck1.jpg/960px-Disneyindytruck1.jpg",
+      325: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Haunted_Mansion_Holiday_Exterior.JPG/960px-Haunted_Mansion_Holiday_Exterior.JPG",
+      289: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/DisneylandSept-132_%2843393987580%29.jpg/960px-DisneylandSept-132_%2843393987580%29.jpg",
+      323: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Big_Thunder_Mountain_Railroad_2.jpg/960px-Big_Thunder_Mountain_Railroad_2.jpg",
+      6340: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Rise_of_the_Resistance.jpg/960px-Rise_of_the_Resistance.jpg",
+      6339: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Galaxy%27s_Edge%2C_Disneyland.jpg/960px-Galaxy%27s_Edge%2C_Disneyland.jpg",
+      10903: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Galaxy%27s_Edge%2C_Disneyland.jpg/960px-Galaxy%27s_Edge%2C_Disneyland.jpg",
+      14168: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Tiana%27s_Bayou_Adventure_at_Disneyland.jpg/960px-Tiana%27s_Bayou_Adventure_at_Disneyland.jpg",
+      14326: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Tiana%27s_Bayou_Adventure_at_Disneyland.jpg/960px-Tiana%27s_Bayou_Adventure_at_Disneyland.jpg",
+      5517: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Disneyland_Small_World_Facade_From_Left_2013.JPG/960px-Disneyland_Small_World_Facade_From_Left_2013.JPG",
+      296: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Jungle_Cruise_at_Disneyland_July_2022_%285%29.jpg/960px-Jungle_Cruise_at_Disneyland_July_2022_%285%29.jpg",
+      11526: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Mickey_%26_Minnie%27s_Runaway_Railway_%28Disneyland%29_1.jpg/960px-Mickey_%26_Minnie%27s_Runaway_Railway_%28Disneyland%29_1.jpg",
+      281: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Dlp_peter_pan.jpg/960px-Dlp_peter_pan.jpg",
+      275: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Disneyland_-_40369338423.jpg/960px-Disneyland_-_40369338423.jpg",
+      285: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Alice_in_Wonderland_Dark_Ride.JPG/960px-Alice_in_Wonderland_Dark_Ride.JPG",
+      283: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Snow_White%27s_Enchanted_Wish_%28Disneyland%29_1.jpg/960px-Snow_White%27s_Enchanted_Wish_%28Disneyland%29_1.jpg",
+      286: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Star_Tours_%2828303076811%29.jpg/960px-Star_Tours_%2828303076811%29.jpg",
+      273: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Buzz_Lightyear_Astro_Blasters_%2827766046223%29.jpg/960px-Buzz_Lightyear_Astro_Blasters_%2827766046223%29.jpg",
+      276: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Disneyland_2_2015-01-11.JPG/960px-Disneyland_2_2015-01-11.JPG",
+      278: "https://upload.wikimedia.org/wikipedia/commons/8/80/TeacupsMadTeaParty_wb.jpg",
+      317: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Autopia_at_Disneyland%2C_Nov_2005_-_DL05_039.jpg/960px-Autopia_at_Disneyland%2C_Nov_2005_-_DL05_039.jpg",
+      274: "https://upload.wikimedia.org/wikipedia/commons/0/0d/Disneyland_Mark_VII_Monorail_Red.jpg",
+      456: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Mark_Twain_Riverboat%2C_Disneyland.jpg/960px-Mark_Twain_Riverboat%2C_Disneyland.jpg",
+      288: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Tiki_drummers_in_the_Tiki_Room_-_Adventureland_at_Disneyland_IMG_3858.jpg/960px-Tiki_drummers_in_the_Tiki_Room_-_Adventureland_at_Disneyland_IMG_3858.jpg",
+      674: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Main_Street_Railroad_Station_%2828303221551%29.jpg/960px-Main_Street_Railroad_Station_%2828303221551%29.jpg",
+      675: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Main_Street_Railroad_Station_%2828303221551%29.jpg/960px-Main_Street_Railroad_Station_%2828303221551%29.jpg",
+      676: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Main_Street_Railroad_Station_%2828303221551%29.jpg/960px-Main_Street_Railroad_Station_%2828303221551%29.jpg",
+      692: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Main_Street_Railroad_Station_%2828303221551%29.jpg/960px-Main_Street_Railroad_Station_%2828303221551%29.jpg",
+      17954: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Main_Street_Railroad_Station_%2828303221551%29.jpg/960px-Main_Street_Railroad_Station_%2828303221551%29.jpg",
     };
 
     const ICON_LANTERN = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M12 2v2M7 8c0-2.2 2.2-4 5-4s5 1.8 5 4v7c0 2.2-2.2 4-5 4s-5-1.8-5-4V8zM7 11h10M9 21h6"/><circle cx="12" cy="13.5" r="1.4" fill="currentColor" stroke="none"/></svg>`;
@@ -1695,12 +1774,11 @@ MOBILE_APP_HTML = """<!doctype html>
       }
     }
 
-    // ---- Interactive Park Map (Leaflet + OpenStreetMap / Satellite) ----
+    // ---- Interactive Park Map (Leaflet + Clean CartoDB / Satellite + MarkerCluster) ----
     function syncMapAppearance() {
       const canvas = document.getElementById("map-canvas");
       if (!canvas) return;
       const isNight = document.body.classList.contains("night");
-      canvas.classList.toggle("osm-dark", isNight && mapStyle === "osm");
       document.getElementById("map-style-osm")?.classList.toggle("active", mapStyle === "osm");
       document.getElementById("map-style-sat")?.classList.toggle("active", mapStyle === "sat");
       if (!leafletMap || typeof L === "undefined") return;
@@ -1710,10 +1788,15 @@ MOBILE_APP_HTML = """<!doctype html>
           "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
           { maxZoom: 19, attribution: "Esri World Imagery" }
         ).addTo(leafletMap);
+      } else if (isNight) {
+        leafletTileLayer = L.tileLayer(
+          "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+          { subdomains: "abcd", maxZoom: 20, attribution: "&copy; OpenStreetMap &copy; CARTO" }
+        ).addTo(leafletMap);
       } else {
         leafletTileLayer = L.tileLayer(
-          "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-          { maxZoom: 19, attribution: "&copy; OpenStreetMap" }
+          "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+          { subdomains: "abcd", maxZoom: 20, attribution: "&copy; OpenStreetMap &copy; CARTO" }
         ).addTo(leafletMap);
       }
     }
@@ -1726,7 +1809,25 @@ MOBILE_APP_HTML = """<!doctype html>
           attributionControl: true,
           tap: false,
         }).setView([33.8121, -117.9190], 16);
-        leafletMarkerLayer = L.layerGroup().addTo(leafletMap);
+        if (typeof L.markerClusterGroup === "function") {
+          leafletMarkerLayer = L.markerClusterGroup({
+            maxClusterRadius: 28,
+            disableClusteringAtZoom: 18,
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false,
+            iconCreateFunction: (cluster) => L.divIcon({
+              className: "lf-pin-icon",
+              html: `<div class="lf-cluster-badge">${cluster.getChildCount()}</div>`,
+              iconSize: [0, 0],
+              iconAnchor: [0, 0],
+            }),
+          }).addTo(leafletMap);
+        } else {
+          leafletMarkerLayer = L.layerGroup().addTo(leafletMap);
+        }
+        leafletMap.on("zoomend", () => {
+          if (currentRides.length) renderMap(false);
+        });
         syncMapAppearance();
       }
       return leafletMap;
@@ -1767,15 +1868,19 @@ MOBILE_APP_HTML = """<!doctype html>
         selectedMapRideId = visible[0]?.ride_id ?? null;
       }
 
+      const zoom = map.getZoom();
       leafletMarkerLayer.clearLayers();
       for (const r of visible) {
         const st = rideStatus(r);
         const tier = st === "DOWN" ? "down" : tierFor(r.wait_minutes);
         const isSel = r.ride_id === selectedMapRideId;
-        const label = st === "DOWN" ? "DOWN" : `${pinShapeSvg(tier)}${r.wait_minutes === 0 ? "No Wait" : (r.wait_minutes ?? "?")}`;
+        const compactDot = st !== "DOWN" && r.wait_minutes === 0 && !isSel && zoom < 18;
+        const innerHtml = compactDot
+          ? `<span class="pin-dot"></span>`
+          : `<span class="pin-bubble ${tier}">${st === "DOWN" ? "DOWN" : `${pinShapeSvg(tier)}${r.wait_minutes === 0 ? "No Wait" : (r.wait_minutes ?? "?")}`}</span>`;
         const icon = L.divIcon({
           className: "lf-pin-icon",
-          html: `<div class="lf-pin-wrap ${isSel ? "selected" : ""}"><span class="pin-bubble ${tier}">${label}</span></div>`,
+          html: `<div class="lf-pin-wrap ${isSel ? "selected" : ""}">${innerHtml}</div>`,
           iconSize: [0, 0],
           iconAnchor: [0, 0],
         });
@@ -1786,7 +1891,7 @@ MOBILE_APP_HTML = """<!doctype html>
         const tipWait = st === "DOWN" ? "Down" : formatWaitShort(r.wait_minutes);
         marker.bindTooltip(`${esc(r.ride_name)} · ${tipWait}`, {
           direction: "top",
-          offset: [0, -14],
+          offset: [0, compactDot ? -8 : -14],
           className: "lf-tooltip",
         });
         marker.on("click", () => {
@@ -1963,7 +2068,7 @@ MOBILE_APP_HTML = """<!doctype html>
         wrap.innerHTML = `<div class="empty" style="padding:26px 0;font-size:12px;">${isHistory ? "Historical wait curves build as SwitchBack collects daily snapshots." : "Today&rsquo;s wait curve builds as polls arrive."}</div>`;
         return;
       }
-      const W = 320, H = 104, padL = 28, padR = 8, padT = 10, padB = 20;
+      const W = 320, H = 100, padT = 8, padB = 8;
       const valid = points.filter((p) => p.wait_minutes != null);
       if (!valid.length) {
         readout.textContent = isHistory ? "Closed all week" : "Closed all day";
@@ -1973,7 +2078,7 @@ MOBILE_APP_HTML = """<!doctype html>
       const maxW = Math.max(30, ...valid.map((p) => p.wait_minutes));
       const tMin = new Date(valid[0].observed_at).getTime();
       const tMax = Math.max(tMin + 60000, new Date(valid[valid.length - 1].observed_at).getTime());
-      const xOf = (iso) => padL + ((new Date(iso).getTime() - tMin) / (tMax - tMin)) * (W - padL - padR);
+      const xOf = (iso) => ((new Date(iso).getTime() - tMin) / (tMax - tMin)) * W;
       const yOf = (w) => padT + (1 - w / maxW) * (H - padT - padB);
       const coords = valid.map((p) => ({ x: xOf(p.observed_at), y: yOf(p.wait_minutes), p }));
       const pathD = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
@@ -1981,24 +2086,27 @@ MOBILE_APP_HTML = """<!doctype html>
       const last = coords[coords.length - 1];
       const fmtAxis = isHistory ? formatDayHour : formatShortTime;
 
-      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--chart-stroke)" stop-opacity="0.22"/>
-            <stop offset="100%" stop-color="var(--chart-stroke)" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="var(--rule)" stroke-dasharray="3,3"/>
-        <line x1="${padL}" y1="${(padT + H - padB) / 2}" x2="${W - padR}" y2="${(padT + H - padB) / 2}" stroke="var(--rule)" stroke-dasharray="3,3"/>
-        <path d="${areaD}" fill="url(#areaGrad)"/>
-        <path d="${pathD}" fill="none" stroke="var(--chart-stroke)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-        <line id="scrubber-line" x1="${last.x}" y1="${padT}" x2="${last.x}" y2="${H - padB}" stroke="var(--brass)" stroke-width="1" stroke-dasharray="2,2"/>
-        <circle id="scrubber-dot" cx="${last.x}" cy="${last.y}" r="4.2" fill="var(--chart-dot)" stroke="var(--sheet-bg)" stroke-width="2"/>
-        <text x="0" y="${padT + 4}" fill="var(--muted)" font-size="9.5" font-weight="600">${maxW}m</text>
-        <text x="0" y="${(padT + H - padB) / 2 + 3}" fill="var(--muted)" font-size="9.5" font-weight="600">${Math.round(maxW / 2)}m</text>
-        <text x="${padL}" y="${H - 4}" fill="var(--muted)" font-size="9.5" font-weight="600">${fmtAxis(valid[0].observed_at)}</text>
-        <text x="${W - padR}" y="${H - 4}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-weight="600">${fmtAxis(valid[valid.length - 1].observed_at)}</text>
-      </svg>`;
+      wrap.innerHTML = `<div class="chart-grid">
+        <div class="chart-y"><span>${maxW}m</span><span>${Math.round(maxW / 2)}m</span><span>0</span></div>
+        <div class="chart-svg-box" id="chart-svg-box">
+          <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--chart-stroke)" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="var(--chart-stroke)" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <line x1="0" y1="${padT}" x2="${W}" y2="${padT}" stroke="var(--rule)" stroke-dasharray="3,3"/>
+            <line x1="0" y1="${(padT + H - padB) / 2}" x2="${W}" y2="${(padT + H - padB) / 2}" stroke="var(--rule)" stroke-dasharray="3,3"/>
+            <line x1="0" y1="${H - padB}" x2="${W}" y2="${H - padB}" stroke="var(--rule)"/>
+            <path d="${areaD}" fill="url(#areaGrad)"/>
+            <path d="${pathD}" fill="none" stroke="var(--chart-stroke)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+            <line id="scrubber-line" x1="${last.x}" y1="${padT}" x2="${last.x}" y2="${H - padB}" stroke="var(--brass)" stroke-width="1.2" stroke-dasharray="2,2" vector-effect="non-scaling-stroke"/>
+            <circle id="scrubber-dot" cx="${last.x}" cy="${last.y}" r="4.5" fill="var(--chart-dot)" stroke="var(--sheet-bg)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          </svg>
+        </div>
+      </div>
+      <div class="chart-x"><span>${esc(fmtAxis(valid[0].observed_at))}</span><span>${esc(fmtAxis(valid[valid.length - 1].observed_at))}</span></div>`;
 
       const setScrub = (c) => {
         const peakNote = isHistory && c.p.peak_minutes != null && c.p.peak_minutes !== c.p.wait_minutes
@@ -2011,9 +2119,10 @@ MOBILE_APP_HTML = """<!doctype html>
         if (dt) { dt.setAttribute("cx", c.x); dt.setAttribute("cy", c.y); }
       };
       setScrub(last);
+      const svgBox = document.getElementById("chart-svg-box");
       const onPointer = (ev) => {
-        const rect = wrap.getBoundingClientRect();
-        const xRatio = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left) / rect.width;
+        const rect = svgBox.getBoundingClientRect();
+        const xRatio = Math.max(0, Math.min(1, ((ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left) / rect.width));
         const targetX = xRatio * W;
         let nearest = coords[0], best = Infinity;
         for (const c of coords) {
@@ -2022,9 +2131,9 @@ MOBILE_APP_HTML = """<!doctype html>
         }
         setScrub(nearest);
       };
-      wrap.onpointermove = (e) => { if (e.buttons || e.pointerType === "touch") onPointer(e); };
-      wrap.onclick = onPointer;
-      wrap.ontouchmove = onPointer;
+      svgBox.onpointermove = (e) => { if (e.buttons || e.pointerType === "touch") onPointer(e); };
+      svgBox.onclick = onPointer;
+      svgBox.ontouchmove = onPointer;
     }
 
     function renderDailyHistoryStrip(daily) {
@@ -2094,6 +2203,18 @@ MOBILE_APP_HTML = """<!doctype html>
       document.getElementById("sh-kicker").textContent = `${ride.land_name || "Attraction"}${stroll ? ` · ${dist}m (${stroll})` : ""}`;
       document.getElementById("sh-name").textContent = ride.ride_name || `Ride ${ride.ride_id}`;
       document.getElementById("sh-sub").textContent = `${parkName} · ${st}`;
+
+      const heroWrap = document.getElementById("sh-hero-wrap");
+      const heroImg = document.getElementById("sh-hero-img");
+      const ridePhoto = ride.park_id === 16 ? DISNEYLAND_RIDE_PHOTOS[ride.ride_id] : null;
+      if (ridePhoto) {
+        heroWrap.classList.remove("hidden");
+        heroImg.onerror = () => heroWrap.classList.add("hidden");
+        heroImg.src = ridePhoto;
+      } else {
+        heroWrap.classList.add("hidden");
+        heroImg.removeAttribute("src");
+      }
 
       const waitEl = document.getElementById("sh-wait");
       if (st === "DOWN") {
