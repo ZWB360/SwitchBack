@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v7";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v8";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -597,6 +597,18 @@ MOBILE_APP_HTML = """<!doctype html>
       background: var(--cta-bg); color: var(--cta-fg); border: none; border-radius: 999px;
       padding: 9px 16px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
+    .theme-seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+    }
+    .theme-opt {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      background: var(--paper-soft); color: var(--muted);
+      border: 1.5px solid var(--rule-strong); border-radius: 999px;
+      padding: 10px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .theme-opt.active {
+      background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-bg);
+    }
     .park-opt {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       width: 100%; background: none; border: none; border-bottom: 1px solid var(--rule);
@@ -670,9 +682,8 @@ MOBILE_APP_HTML = """<!doctype html>
           <button id="search-toggle" class="glass-btn" type="button" title="Search rides" aria-label="Search rides">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </button>
-          <button id="theme-toggle" class="glass-btn" type="button" title="Toggle Daylight / Lantern Night" aria-label="Toggle theme"></button>
-          <button id="settings-btn" class="glass-btn" type="button" title="Status & Settings" aria-label="Status and settings">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <button id="settings-btn" class="glass-btn" type="button" title="Settings" aria-label="Settings">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
       </div>
@@ -828,14 +839,14 @@ MOBILE_APP_HTML = """<!doctype html>
     </div>
   </div>
 
-  <!-- Status & Settings Sheet -->
+  <!-- Settings Sheet -->
   <div id="settings-backdrop" class="sheet-backdrop" role="dialog" aria-modal="true">
     <div class="sheet">
       <div class="grabber"></div>
       <div class="sh-top">
         <div>
-          <div class="sh-kicker">Companion Status</div>
-          <div class="sh-title">Guide &amp; Settings</div>
+          <div class="sh-kicker">SwitchBack</div>
+          <div class="sh-title">Settings</div>
         </div>
         <button id="settings-close" class="sh-close" type="button">✕</button>
       </div>
@@ -850,15 +861,20 @@ MOBILE_APP_HTML = """<!doctype html>
       </div>
 
       <div style="padding:12px 0;border-bottom:1px solid var(--rule);">
-        <div class="sec-hdr"><span>Friend Stopwatch Profile</span></div>
-        <div class="field-row">
-          <input id="nickname-input" class="search-input" type="text" maxlength="40" placeholder="Your nickname (optional)" />
-          <button id="nickname-save" class="save-btn" type="button">Save</button>
+        <div class="sec-hdr"><span>Appearance</span></div>
+        <div class="theme-seg" role="group" aria-label="Color mode">
+          <button id="theme-day-btn" class="theme-opt" type="button">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <span>Light</span>
+          </button>
+          <button id="theme-night-btn" class="theme-opt" type="button">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M12 2v2M7 8c0-2.2 2.2-4 5-4s5 1.8 5 4v7c0 2.2-2.2 4-5 4s-5-1.8-5-4V8zM7 11h10M9 21h6"/><circle cx="12" cy="13.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+            <span>Dark</span>
+          </button>
         </div>
-        <div class="kv-line"><span>Pending offline timings</span><span id="meta-pending-timings">0</span></div>
       </div>
 
-      <div style="padding:12px 0;border-bottom:1px solid var(--rule);">
+      <div style="padding:12px 0 0;">
         <div class="sec-hdr"><span>Preferences</span></div>
         <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;padding:6px 0;cursor:pointer;">
           <input id="auto-refresh-toggle" type="checkbox" checked />
@@ -868,23 +884,6 @@ MOBILE_APP_HTML = """<!doctype html>
           <input id="sound-alert-toggle" type="checkbox" checked />
           <span>Play chime on Watchlist drop or reopen</span>
         </label>
-      </div>
-
-      <div style="padding:12px 0;border-bottom:1px solid var(--rule);">
-        <div class="sec-hdr"><span>Live Data Health</span></div>
-        <div class="kv-line"><span>Live feed source</span><span id="meta-source">—</span></div>
-        <div class="kv-line"><span>ThemeParks.wiki enrichment</span><span id="meta-tp">—</span></div>
-        <div class="kv-line"><span>Latest poll</span><span id="meta-live-obs">—</span></div>
-        <div class="kv-line"><span>Warehouse snapshot</span><span id="meta-version">—</span></div>
-        <div class="kv-line"><span>Tracked parks</span><span id="meta-fav-count">—</span></div>
-      </div>
-
-      <div style="padding:12px 0 0;">
-        <div class="sec-hdr"><span>Install on Phone</span></div>
-        <p style="margin:0;font-size:12.5px;color:var(--muted);line-height:1.5;">
-          <strong>iPhone (Safari):</strong> Share &rarr; <em>Add to Home Screen</em>.<br/>
-          <strong>Android (Chrome):</strong> Menu (&vellip;) &rarr; <em>Install app</em>.
-        </p>
       </div>
     </div>
   </div>
@@ -1040,7 +1039,8 @@ MOBILE_APP_HTML = """<!doctype html>
       const isNight = mode === "night";
       document.body.classList.toggle("night", isNight);
       localStorage.setItem(LS_THEME, isNight ? "night" : "day");
-      document.getElementById("theme-toggle").innerHTML = isNight ? ICON_SUN : ICON_LANTERN;
+      document.getElementById("theme-day-btn")?.classList.toggle("active", !isNight);
+      document.getElementById("theme-night-btn")?.classList.toggle("active", isNight);
       document.getElementById("meta-theme-color").setAttribute("content", isNight ? "#0D1B15" : "#173328");
     }
 
@@ -1949,10 +1949,6 @@ MOBILE_APP_HTML = """<!doctype html>
         if (ageMin > 20) dot.classList.add("stale");
         ft.textContent = `${res.live_source === "raw_tail" ? "Live" : "Snapshot"} · ${relativeAge(obsIso)}`;
 
-        document.getElementById("meta-source").textContent = res.live_source === "raw_tail" ? "Live raw tail (sub-minute)" : "Warehouse snapshot";
-        document.getElementById("meta-tp").textContent = res.themeparks_enriched ? "Active (Status, LL, SR, GPS)" : "Queue-Times only";
-        document.getElementById("meta-live-obs").textContent = obsIso ? `${relativeAge(obsIso)} (${formatShortTime(obsIso)})` : "—";
-        document.getElementById("meta-version").textContent = res.version || "—";
         document.getElementById("foot-attribution").innerHTML = res.themeparks_enriched
           ? `Powered by <a href="https://queue-times.com/" target="_blank" rel="noopener">Queue-Times.com</a> &amp; <a href="https://themeparks.wiki/" target="_blank" rel="noopener">ThemeParks.wiki</a>`
           : `Powered by <a href="https://queue-times.com/" target="_blank" rel="noopener">Queue-Times.com</a>`;
@@ -1991,14 +1987,11 @@ MOBILE_APP_HTML = """<!doctype html>
       const prefs = getPrefs();
       document.getElementById("auto-refresh-toggle").checked = prefs.autoRefresh;
       document.getElementById("sound-alert-toggle").checked = prefs.soundAlert;
-      document.getElementById("nickname-input").value = prefs.nickname || "";
       document.getElementById("apikey-input").value = localStorage.getItem(LS_API) || "";
-      document.getElementById("meta-pending-timings").textContent = String(getPendingTimings().length);
 
       try {
         const cfg = await fetch("/app/config").then((r) => r.json());
         appConfig = cfg;
-        document.getElementById("meta-fav-count").textContent = String((cfg.tracked_park_ids || []).length || "All");
         const parksRes = await apiFetch("/v1/parks");
         allParks = parksRes.data || [];
         const visibleParks = orderedParks();
@@ -2014,9 +2007,8 @@ MOBILE_APP_HTML = """<!doctype html>
     }
 
     // ---- Event Wiring ----
-    document.getElementById("theme-toggle").addEventListener("click", () => {
-      applyTheme(document.body.classList.contains("night") ? "day" : "night");
-    });
+    document.getElementById("theme-day-btn").addEventListener("click", () => applyTheme("day"));
+    document.getElementById("theme-night-btn").addEventListener("click", () => applyTheme("night"));
     document.getElementById("search-toggle").addEventListener("click", () => {
       const dr = document.getElementById("search-drawer");
       dr.classList.toggle("open");
@@ -2193,12 +2185,6 @@ MOBILE_APP_HTML = """<!doctype html>
       document.getElementById("settings-backdrop").classList.remove("open");
       showBanner("");
       bootstrap();
-    });
-    document.getElementById("nickname-save").addEventListener("click", () => {
-      const p = getPrefs();
-      p.nickname = document.getElementById("nickname-input").value.trim();
-      savePrefs(p);
-      showToast(p.nickname ? `Nickname saved as ${p.nickname}` : "Nickname cleared");
     });
     document.getElementById("auto-refresh-toggle").addEventListener("change", (e) => {
       const p = getPrefs(); p.autoRefresh = e.target.checked; savePrefs(p); scheduleAutoRefresh();
