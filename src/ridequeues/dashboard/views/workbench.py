@@ -48,7 +48,7 @@ def weekly_reports(data: DashboardData, park: pd.Series, start: date, end: date)
                 st.download_button(
                     "Download weekly report ZIP",
                     bundle,
-                    f"ridelens-{park_id}-{week_end}-weekly.zip",
+                    f"switchback-{park_id}-{week_end}-weekly.zip",
                     "application/zip",
                 )
 
@@ -108,7 +108,7 @@ def workbench(data: DashboardData, park: pd.Series, start: date, end: date) -> N
         )
         download(
             records,
-            f"ridelens-{park_id}-{start}-{end}-observations.csv",
+            f"switchback-{park_id}-{start}-{end}-observations.csv",
             "Export filtered observations",
         )
     with st.expander("Reproduce this slice in SQL"):

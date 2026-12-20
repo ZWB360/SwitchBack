@@ -295,7 +295,7 @@ def itinerary_builder(
         )
         download(
             frame[visible],
-            f"ridelens-{int(park['park_id'])}-{visit_date}-itinerary.csv",
+            f"switchback-{int(park['park_id'])}-{visit_date}-itinerary.csv",
             "Export this itinerary",
         )
         name = st.text_input(
@@ -407,4 +407,4 @@ def saved_plans(park_id: int) -> None:
             )
             frame = pd.DataFrame(plan["rows"])
             table(frame, height=260)
-            download(frame, f"ridelens-saved-plan-{selected}.csv")
+            download(frame, f"switchback-saved-plan-{selected}.csv")

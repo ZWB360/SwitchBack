@@ -120,7 +120,7 @@ def overview(data: DashboardData, park: pd.Series, start: date, end: date) -> No
         st.caption(
             f"{len(board):,} matching entries · Closed and unknown-status rides show no queue value. Unavailable forecasts mean insufficient usable history. All source update times above are UTC."
         )
-        download(board, f"ridelens-{park_id}-latest-board.csv")
+        download(board, f"switchback-{park_id}-latest-board.csv")
     st.subheader("The recent rhythm")
     daily = data.daily(park_id, start, end)
     if daily.empty:

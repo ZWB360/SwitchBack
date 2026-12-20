@@ -57,7 +57,7 @@ def downtime(data: DashboardData, park: pd.Series, start: date, end: date) -> No
         },
         350,
     )
-    download(frame, f"ridelens-{park_id}-availability.csv")
+    download(frame, f"switchback-{park_id}-availability.csv")
     with st.expander("Recent observed closure episodes"):
         episodes = data.episodes(park_id, start, end)
         if episodes.empty:

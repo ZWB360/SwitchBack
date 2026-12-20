@@ -106,7 +106,7 @@ def park_directory(data: DashboardData, park: pd.Series, start: date, end: date)
         },
         360,
     )
-    download(filtered, "ridelens-park-directory.csv")
+    download(filtered, "switchback-park-directory.csv")
     if filtered.empty:
         return
     names = dict(zip(filtered["park_id"], filtered["display_name"], strict=True))

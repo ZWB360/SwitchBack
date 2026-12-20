@@ -76,7 +76,7 @@ def health(data: DashboardData, park: pd.Series, start: date, end: date) -> None
         },
         385,
     )
-    download(frame, "ridelens-data-health.csv")
+    download(frame, "switchback-data-health.csv")
     st.subheader("Forecast evidence for this park")
     backtest = data.backtest(int(park["park_id"]))
     if backtest.empty:

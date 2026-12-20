@@ -132,7 +132,7 @@ def ride_explorer(data: DashboardData, park: pd.Series, start: date, end: date) 
         },
         300,
     )
-    download(daily, f"ridelens-{park_id}-ride-history.csv")
+    download(daily, f"switchback-{park_id}-ride-history.csv")
     with st.expander("Forecast validation · historical holdout"):
         backtest = data.backtest(park_id, rides)
         if backtest.empty:

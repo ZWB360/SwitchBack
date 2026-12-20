@@ -104,7 +104,7 @@
    "main",
    "download_button",
    "Download CSV",
-   "download_ridelens-#-latest-board.csv"
+   "download_switchback-#-latest-board.csv"
   ],
   [
    "main",
@@ -220,7 +220,7 @@
    "main",
    "download_button",
    "Download CSV",
-   "download_ridelens-#-ride-history.csv"
+   "download_switchback-#-ride-history.csv"
   ],
   [
    "main",
@@ -316,13 +316,13 @@
    "main",
    "download_button",
    "Download CSV",
-   "download_ridelens-#-#-#-#-day-profile.csv"
+   "download_switchback-#-#-#-#-day-profile.csv"
   ],
   [
    "main",
    "download_button",
    "Download CSV",
-   "download_ridelens-#-weekday-patterns.csv"
+   "download_switchback-#-weekday-patterns.csv"
   ],
   [
    "main",
@@ -418,7 +418,7 @@
    "main",
    "download_button",
    "Download CSV",
-   "download_ridelens-#-availability.csv"
+   "download_switchback-#-availability.csv"
   ],
   [
    "main",
@@ -509,7 +509,7 @@
    "main",
    "download_button",
    "Download CSV",
-   "download_ridelens-park-comparison.csv"
+   "download_switchback-park-comparison.csv"
   ]
  ],
  "Trip planner": [
@@ -623,7 +623,7 @@
    "main",
    "download_button",
    "Download my planning windows",
-   "download_ridelens-#-#-#-#-trip-windows.csv"
+   "download_switchback-#-#-#-#-trip-windows.csv"
   ],
   [
    "main",
@@ -658,7 +658,7 @@
    "main",
    "download_button",
    "Export this itinerary",
-   "download_ridelens-#-#-#-#-itinerary.csv"
+   "download_switchback-#-#-#-#-itinerary.csv"
   ],
   [
    "main",
@@ -802,7 +802,7 @@
    "main",
    "download_button",
    "Export filtered observations",
-   "download_ridelens-#-#-#-#-#-#-#-observations.csv"
+   "download_switchback-#-#-#-#-#-#-#-observations.csv"
   ],
   [
    "main",
@@ -910,7 +910,7 @@
    "main",
    "download_button",
    "Download CSV",
-   "download_ridelens-data-health.csv"
+   "download_switchback-data-health.csv"
   ],
   [
    "main",
@@ -1012,7 +1012,7 @@
    "main",
    "download_button",
    "Download CSV",
-   "download_ridelens-park-directory.csv"
+   "download_switchback-park-directory.csv"
   ],
   [
    "main",

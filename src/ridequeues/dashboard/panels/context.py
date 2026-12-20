@@ -52,7 +52,7 @@ def external_history(park_id: int) -> None:
             290,
         )
         table(frame, height=260)
-        download(frame, f"ridelens-{park_id}-external-daily-history.csv")
+        download(frame, f"switchback-{park_id}-external-daily-history.csv")
         st.markdown(
             "Daily history: [RopeDropNews](https://ropedropnews.com/) · [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Each record retains its source URL and retrieval timestamp."
         )
@@ -140,7 +140,7 @@ def weather_and_calendar(park: pd.Series, start: date, end: date) -> None:
                     },
                     230,
                 )
-                download(weather, f"ridelens-{int(park['park_id'])}-weather-context.csv")
+                download(weather, f"switchback-{int(park['park_id'])}-weather-context.csv")
             else:
                 empty("No weather rows fall inside the selected park-local dates.")
         schedules = pd.DataFrame(

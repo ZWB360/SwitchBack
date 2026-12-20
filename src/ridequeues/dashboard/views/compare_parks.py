@@ -79,4 +79,4 @@ def compare_parks(data: DashboardData, park: pd.Series, start: date, end: date) 
         },
         320,
     )
-    download(summary, "ridelens-park-comparison.csv")
+    download(summary, "switchback-park-comparison.csv")
