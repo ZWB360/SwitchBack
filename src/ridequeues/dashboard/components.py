@@ -52,9 +52,9 @@ h3 {font-size: 1.13rem !important;}
 [data-testid="stPlotlyChart"], [data-testid="stDataFrame"] {border-radius:14px;overflow:hidden;}
 [data-testid="stExpander"] {border:1px solid #DFE6EC;border-radius:12px;background:#FFFFFF;}
 [data-testid="stAlert"] {border-radius:10px;}
-.brand {display:flex;align-items:center;gap:11px;color:#FFF;font-family:'Manrope',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px;margin-bottom:2px;}
-.brand-mark {width:31px;height:31px;border:2px solid #72CFBF;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#72CFBF;font-size:22px;}
-.brand-note {font-size:10px;letter-spacing:2px;font-weight:700;color:#91A8BD;margin:0 0 26px 43px;}
+.brand {display:flex;align-items:center;gap:11px;color:#FFF;font-family:'Manrope',sans-serif;font-weight:800;font-size:25px;letter-spacing:-0.8px;margin-bottom:2px;}
+.brand-mark {width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+.brand-note {font-size:10px;letter-spacing:1.8px;font-weight:700;color:#91A8BD;margin:0 0 24px 43px;}
 .eyebrow {font-size:11px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#007F79;margin:4px 0 6px;}
 .page-subtitle {font-size:15px;line-height:1.65;color:#607489;margin-bottom:20px;max-width:900px;}
 .park-strip {display:flex;gap:16px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #DFE6EC;padding:0 0 16px;margin:6px 0 24px;color:#607489;font-size:13px;}
@@ -171,7 +171,7 @@ def empty(
 def footer() -> None:
     st.markdown(
         '<div class="footer"><span><a href="https://queue-times.com/" target="_blank" rel="noopener noreferrer">'
-        "Powered by Queue-Times.com</a> · RideLens analytics</span>"
+        "Powered by Queue-Times.com</a> · SwitchBack analytics</span>"
         "<span>Posted waits · Park-local patterns · Transparent forecasts</span></div>",
         unsafe_allow_html=True,
     )

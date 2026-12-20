@@ -50,7 +50,7 @@ def weekly_report_bundle(
     )
     chart_html = figure.to_html(full_html=False, include_plotlyjs=True)
     body = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RideLens weekly report · {escape(name)}</title><style>
+<title>SwitchBack weekly report · {escape(name)}</title><style>
 body{{font:16px system-ui,sans-serif;background:#f5f7fa;color:#172d42;max-width:1100px;margin:40px auto;padding:24px;line-height:1.6}}
 h1,h2{{letter-spacing:-.035em}}.notice{{padding:16px;background:#e5f3ef;border-left:4px solid #007f79}}
 table{{border-collapse:collapse;width:100%;font-size:13px;background:white}}th,td{{padding:8px;border:1px solid #dce5ec;text-align:left}}
@@ -61,7 +61,7 @@ table{{border-collapse:collapse;width:100%;font-size:13px;background:white}}th,t
 <h2>Ride availability</h2><div class="scroll">{reliability.to_html(index=False, escape=True)}</div>
 <h2>Collection health</h2><div class="scroll">{health.to_html(index=False, escape=True)}</div>
 <h2>How to interpret these metrics</h2><p>Posted waits are provider estimates, not measured guest waiting time. Unavailable time is inferred from observed ride statuses during inferred operating periods; it does not establish a closure cause. Missing or stale readings are not zero-minute waits. Queue pressure is an empirical percentile within each ride's own recorded history and does not measure attendance. Forecasts, where available in the app, require separate sample-support and chronological-validation review.</p>
-<footer><a href="https://queue-times.com/">Powered by Queue-Times.com</a> · RideLens analytical report</footer></html>"""
+<footer><a href="https://queue-times.com/">Powered by Queue-Times.com</a> · SwitchBack analytical report</footer></html>"""
     manifest = {
         "report": "weekly_park_report",
         "park_id": int(park["park_id"]),

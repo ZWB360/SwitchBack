@@ -1,4 +1,4 @@
-"""The RideLens park intelligence dashboard."""
+"""The SwitchBack park intelligence dashboard."""
 
 from __future__ import annotations
 
@@ -70,8 +70,8 @@ def authenticated(environment: Mapping[str, str] | None = None) -> bool:
         return True
     header(
         "A private view of the park.",
-        "Enter the shared workspace password to open this RideLens dashboard.",
-        "RideLens · Workspace access",
+        "Enter the shared workspace password to open this SwitchBack dashboard.",
+        "SwitchBack · Workspace access",
     )
     with st.form("workspace_access"):
         provided = st.text_input("Workspace password", type="password", key="access_password")
@@ -120,7 +120,7 @@ PAGES = list(VIEWS)
 def main() -> None:
     environment = dashboard_environment()
     st.set_page_config(
-        page_title="RideLens · Park intelligence",
+        page_title="SwitchBack · Park intelligence",
         page_icon="🎢",
         layout="wide",
         initial_sidebar_state="auto",
@@ -130,7 +130,16 @@ def main() -> None:
         return
     with st.sidebar:
         st.markdown(
-            '<div class="brand"><span class="brand-mark">∿</span>RideLens<span style="color:#75CDBC">.</span></div><div class="brand-note">THE PARK INTELLIGENCE STUDIO</div>',
+            '<div class="brand">'
+            '<span class="brand-mark">'
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="32" height="32">'
+            '<rect width="128" height="128" rx="30" fill="#173328"/>'
+            '<rect x="6" y="6" width="116" height="116" rx="24" fill="none" stroke="#E5C072" stroke-opacity="0.65" stroke-width="5"/>'
+            '<path d="M 32 92 L 88 92 C 100 92, 100 64, 80 64 L 48 64 C 28 64, 28 36, 40 36 L 96 36" '
+            'fill="none" stroke="#FBF6EB" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>'
+            '<circle cx="96" cy="36" r="10" fill="#E5C072"/>'
+            "</svg></span>SwitchBack</div>"
+            '<div class="brand-note">THEME PARK QUEUE INTELLIGENCE</div>',
             unsafe_allow_html=True,
         )
         st.markdown("[Powered by Queue-Times.com](https://queue-times.com/)")
@@ -261,7 +270,7 @@ def main() -> None:
         header(
             "Your next park day starts here.",
             "The dashboard is ready. Publish a dataset to bring its queue intelligence to life.",
-            "Welcome to RideLens",
+            "Welcome to SwitchBack",
         )
         st.markdown(
             '<div class="empty-panel"><h2>No published data yet</h2><p>Load the sample to explore the full experience, or run a collection and warehouse build for real observations.</p></div>',

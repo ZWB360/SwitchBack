@@ -60,6 +60,12 @@ from live data. The synthetic waits are not historical Queue-Times observations.
 
 ![Ride-by-time heatmap](docs/images/heatmap.png)
 
+### Mobile Pocket Almanac PWA
+
+SwitchBack also ships a self-contained mobile-first Progressive Web App served directly by FastAPI at `/app` (designed for headless VPS hosting with `RQ_DASHBOARD_ENABLED=false`). It overlays sub-minute raw Parquet polls and ThemeParks.wiki live metadata (operational `DOWN`/`REFURB` status, Lightning Lane return windows, Single Rider waits, showtimes, and per-ride GPS coordinates) on top of immutable DuckDB snapshots, featuring Daylight Parchment and Lantern Night modes, R/G colorblind-safe dual color+shape wait tiers (`●` / `◆` / `▲`), a real-GPS Living Park Map, and a 1-tap line stopwatch (`POST /v1/actual-waits`).
+
+![SwitchBack Mobile Pocket Almanac PWA — Daylight, R/G Deuteranopia simulation, Lantern Night + Stopwatch, and Living Park Map](docs/images/mobile_pwa.png)
+
 Charts use precomputed dbt models or SQL queries. The dashboard opens short
 read-only connections to immutable warehouse publications. Filters are bound SQL
 parameters. An optional shared password protects a privately hosted showcase;
