@@ -299,6 +299,67 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "data": points,
         }
 
+    @app.get(
+        "/v1/parks/{park_id}/rides/{ride_id}/history", dependencies=protected, tags=["History"]
+    )
+    def ride_history(
+        response: Response,
+        park_id: int,
+        ride_id: int,
+        days: Annotated[int, Query(ge=1, le=14)] = 7,
+    ) -> dict[str, Any]:
+        daily_payload = read(
+            response,
+            """with bounds as (
+                   select max(local_date) as max_d
+                   from fact_wait_observation
+                   where park_id=? and ride_id=?
+               )
+               select local_date,
+                      cast(round(avg(wait_minutes) filter (where is_open and wait_minutes is not null)) as integer) as avg_wait,
+                      cast(max(wait_minutes) filter (where is_open and wait_minutes is not null) as integer) as peak_wait,
+                      cast(min(wait_minutes) filter (where is_open and wait_minutes is not null) as integer) as min_wait,
+                      cast(count(*) filter (where is_open) as integer) as open_samples,
+                      cast(count(*) as integer) as total_samples
+               from fact_wait_observation, bounds
+               where park_id=? and ride_id=?
+                 and bounds.max_d is not null
+                 and local_date >= bounds.max_d - (? - 1)
+               group by local_date
+               order by local_date""",
+            [park_id, ride_id, park_id, ride_id, days],
+        )
+        hourly_payload = read(
+            response,
+            """with bounds as (
+                   select max(local_date) as max_d
+                   from fact_wait_observation
+                   where park_id=? and ride_id=?
+               )
+               select local_date,
+                      date_trunc('hour', observed_at) as observed_at,
+                      cast(round(avg(wait_minutes)) as integer) as wait_minutes,
+                      cast(max(wait_minutes) as integer) as peak_minutes,
+                      cast(count(*) as integer) as samples
+               from fact_wait_observation, bounds
+               where park_id=? and ride_id=?
+                 and bounds.max_d is not null
+                 and local_date >= bounds.max_d - (? - 1)
+                 and is_open and wait_minutes is not null
+               group by local_date, date_trunc('hour', observed_at)
+               order by observed_at""",
+            [park_id, ride_id, park_id, ride_id, days],
+        )
+        response.headers["Cache-Control"] = "private, max-age=60"
+        return {
+            "park_id": park_id,
+            "ride_id": ride_id,
+            "days": days,
+            "daily": daily_payload["data"],
+            "hourly": hourly_payload["data"],
+            "count": hourly_payload["count"],
+        }
+
     @app.get("/v1/parks/{park_id}/daily", dependencies=protected, tags=["History"])
     def daily(
         response: Response, park_id: int, start: date | None = None, end: date | None = None

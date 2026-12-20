@@ -131,6 +131,22 @@ def test_mobile_pwa_routes_serve_shell_without_leaking_api_key(api_settings: Set
         assert icon.status_code == 200 and "<svg" in icon.text
 
 
+def test_ride_history_returns_daily_and_hourly_buckets(api_settings: Settings) -> None:
+    with TestClient(
+        create_app(api_settings), headers={"X-API-Key": api_settings.api_key}
+    ) as client:
+        res = client.get("/v1/parks/6/rides/100/history?days=7")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["days"] == 7
+        assert len(body["daily"]) == 1
+        assert body["daily"][0]["avg_wait"] == 20
+        assert body["daily"][0]["peak_wait"] == 20
+        assert len(body["hourly"]) == 1
+        assert body["hourly"][0]["wait_minutes"] == 20
+        assert client.get("/v1/parks/6/rides/100/history?days=99").status_code == 422
+
+
 def test_live_raw_tail_overlay_and_today_series(api_settings: Settings) -> None:
     from datetime import UTC, datetime, timedelta
 

@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v9";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v10";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -88,6 +88,8 @@ MOBILE_APP_HTML = """<!doctype html>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <title>SwitchBack — Park Almanac</title>
   <style>
     :root {
@@ -435,48 +437,88 @@ MOBILE_APP_HTML = """<!doctype html>
       padding: 3px 9px; border-radius: 999px;
     }
 
-    /* Living Park Map Tab (Real ThemeParks.wiki GPS) */
+    /* Living Park Map Tab (Interactive Leaflet + OpenStreetMap / Satellite) */
     .map-wrap { margin: 0 -20px; }
     .map-canvas {
-      position: relative; width: 100%; height: 370px;
+      position: relative; width: 100%; height: 410px;
       background: var(--map-bg); overflow: hidden;
       border-top: 1px solid var(--rule); border-bottom: 1.5px solid var(--brass);
     }
-    .map-canvas svg.map-bg-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .map-pin {
-      position: absolute; transform: translate(-50%, -50%);
-      display: flex; flex-direction: column; align-items: center; cursor: pointer;
-      background: none; border: none; padding: 0; z-index: 4;
+    .leaflet-map { width: 100%; height: 100%; background: var(--map-bg); z-index: 1; }
+    .map-canvas.osm-dark .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(165deg) brightness(86%) contrast(94%) saturate(0.75);
     }
-    .map-pin.selected { z-index: 8; }
+    .leaflet-control-attribution {
+      font-size: 9px !important; background: rgba(13, 27, 21, 0.58) !important;
+      color: rgba(247, 240, 224, 0.78) !important; padding: 1px 5px !important;
+    }
+    .leaflet-control-attribution a { color: var(--brass) !important; }
+    .leaflet-control-zoom a {
+      background: rgba(13, 27, 21, 0.82) !important; color: #FBF6EB !important;
+      border-color: rgba(229, 192, 114, 0.32) !important;
+    }
+    .lf-pin-icon { background: none !important; border: none !important; }
+    .lf-pin-wrap {
+      display: flex; align-items: center; justify-content: center;
+      transform: translate(-50%, -50%); cursor: pointer;
+    }
     .pin-bubble {
-      min-width: 36px; height: 28px; padding: 0 7px; border-radius: 999px;
-      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-      font-size: 12.5px; font-weight: 800; color: #FFFDF8;
-      border: 2px solid var(--paper); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      min-width: 34px; height: 26px; padding: 0 7px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-size: 12px; font-weight: 800; color: #FFFDF8; white-space: nowrap;
+      border: 2px solid var(--paper); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, border-color 0.14s ease;
     }
     .pin-bubble.low { background: var(--tier-low); }
     .pin-bubble.mid { background: var(--tier-mid); }
     .pin-bubble.high { background: var(--tier-high); }
-    .pin-bubble.down { background: #4E463C; font-size: 10px; }
+    .pin-bubble.down { background: #4E463C; font-size: 9.5px; letter-spacing: 0.03em; }
     body.night .pin-bubble.low, body.night .pin-bubble.mid, body.night .pin-bubble.high { color: #0B1914; }
-    .map-pin.selected .pin-bubble { transform: scale(1.18); border-color: var(--brass); }
-    .pin-lbl {
-      margin-top: 2px; font-size: 9.5px; font-weight: 700; color: var(--ink);
-      background: var(--paper); opacity: 0.92; padding: 1px 5px; border-radius: 999px;
-      max-width: 90px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    .lf-pin-wrap.selected .pin-bubble { transform: scale(1.22); border-color: var(--brass); box-shadow: 0 0 0 3px rgba(229, 192, 114, 0.45), 0 5px 14px rgba(0, 0, 0, 0.45); }
+    .lf-tooltip {
+      background: var(--pine) !important; color: #FBF6EB !important;
+      border: 1px solid var(--brass) !important; border-radius: 8px !important;
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif !important;
+      font-size: 12px !important; font-weight: 700 !important; padding: 4px 8px !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
     }
-    .me-beacon {
-      position: absolute; transform: translate(-50%, -50%);
+    .lf-tooltip::before { border-top-color: var(--brass) !important; }
+    .me-beacon-lf {
       width: 14px; height: 14px; border-radius: 50%; background: #1D6AE5;
-      border: 2.5px solid #fff; box-shadow: 0 0 0 7px rgba(29, 106, 229, 0.24); z-index: 6;
+      border: 2.5px solid #fff; box-shadow: 0 0 0 7px rgba(29, 106, 229, 0.28);
+      transform: translate(-50%, -50%);
+    }
+    .map-style-seg {
+      position: absolute; top: 10px; right: 10px; z-index: 450;
+      display: inline-flex; background: rgba(13, 27, 21, 0.82); backdrop-filter: blur(8px);
+      border: 1px solid rgba(229, 192, 114, 0.35); border-radius: 999px; padding: 2px; gap: 2px;
+    }
+    .map-style-btn {
+      background: none; border: none; border-radius: 999px; padding: 5px 10px;
+      font-size: 11.5px; font-weight: 700; color: rgba(251, 246, 235, 0.78); cursor: pointer;
+    }
+    .map-style-btn.active { background: var(--brass); color: #10241C; }
+    .map-fab-row {
+      position: absolute; right: 10px; bottom: 24px; z-index: 450;
+      display: flex; gap: 6px;
     }
     .map-gps-float {
-      position: absolute; right: 12px; bottom: 12px; z-index: 9;
       background: var(--cta-bg); color: var(--cta-fg); border: none;
-      border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 700;
+      border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 800;
       display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26);
+    }
+    .map-fit-float {
+      background: rgba(13, 27, 21, 0.82); color: #FBF6EB;
+      border: 1px solid rgba(229, 192, 114, 0.38); border-radius: 999px;
+      padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .map-empty-overlay {
+      position: absolute; inset: 0; z-index: 440; display: flex; align-items: center;
+      justify-content: center; padding: 24px; text-align: center;
+      background: var(--map-bg); color: var(--muted); font-size: 13.5px;
     }
     .map-list-pane { padding: 14px 20px 8px; }
 
@@ -582,7 +624,32 @@ MOBILE_APP_HTML = """<!doctype html>
       font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
       color: var(--muted); margin-bottom: 6px;
     }
-    .chart-wrap { width: 100%; height: 112px; position: relative; touch-action: none; }
+    .chart-wrap { width: 100%; height: 112px; position: relative; touch-action: none; margin-bottom: 10px; }
+    .chart-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin: 10px 0 6px;
+    }
+    .chart-seg {
+      display: inline-flex; background: var(--paper-soft); border: 1px solid var(--rule-strong);
+      border-radius: 999px; padding: 2px; gap: 2px;
+    }
+    .chart-tab {
+      background: none; border: none; border-radius: 999px; padding: 4px 10px;
+      font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .chart-tab.active { background: var(--cta-bg); color: var(--cta-fg); }
+    .hist-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+      gap: 6px; margin: 2px 0 14px;
+    }
+    .hist-day {
+      background: var(--paper-soft); border: 1px solid var(--rule); border-radius: 10px;
+      padding: 7px 5px; text-align: center;
+    }
+    .hist-day-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+    .hist-day-avg { font-size: 14px; font-weight: 800; margin-top: 2px; line-height: 1.15; }
+    .hist-day-peak { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .hist-note { font-size: 11px; color: var(--muted); margin: -6px 0 12px; }
     .chart-wrap svg { width: 100%; height: 100%; display: block; }
     .fc-strip {
       display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 15px;
@@ -665,7 +732,7 @@ MOBILE_APP_HTML = """<!doctype html>
       }
       body.desktop-split #tab-map .map-wrap { margin: 0; }
       body.desktop-split #tab-map .map-canvas {
-        height: 410px;
+        height: 490px;
         border: 1px solid var(--rule);
         border-radius: 18px;
         box-shadow: 0 8px 26px rgba(10, 22, 16, 0.08);
@@ -776,9 +843,16 @@ MOBILE_APP_HTML = """<!doctype html>
       <section id="tab-map" class="hidden">
         <div class="map-wrap">
           <div class="map-canvas" id="map-canvas">
-            <svg class="map-bg-svg" id="map-bg-svg" viewBox="0 0 390 370" preserveAspectRatio="none"></svg>
-            <div id="map-pins"></div>
-            <button id="map-gps-btn" class="map-gps-float" type="button">Locate Me</button>
+            <div id="leaflet-map" class="leaflet-map"></div>
+            <div id="map-empty" class="map-empty-overlay hidden">Per-ride GPS coordinates are not yet available for this park.</div>
+            <div class="map-style-seg" role="group" aria-label="Map style">
+              <button id="map-style-osm" class="map-style-btn active" type="button">Park Map</button>
+              <button id="map-style-sat" class="map-style-btn" type="button">Satellite</button>
+            </div>
+            <div class="map-fab-row">
+              <button id="map-fit-btn" class="map-fit-float" type="button" title="Fit park in view">Fit Park</button>
+              <button id="map-gps-btn" class="map-gps-float" type="button">Locate Me</button>
+            </div>
           </div>
           <div class="map-list-pane" id="map-list-pane"></div>
         </div>
@@ -943,11 +1017,16 @@ MOBILE_APP_HTML = """<!doctype html>
         <span>Entered Line — Start Stopwatch</span>
       </button>
 
-      <div class="sec-hdr">
-        <span>Today&rsquo;s Queue Rhythm (Drag)</span>
-        <span id="chart-readout" style="color:var(--ink);">Loading…</span>
+      <div class="chart-bar">
+        <div class="chart-seg" role="group" aria-label="Chart range">
+          <button id="chart-mode-today" class="chart-tab active" type="button">Today</button>
+          <button id="chart-mode-7d" class="chart-tab" type="button">7 Days</button>
+        </div>
+        <span id="chart-readout" style="font-size:12px;font-weight:700;color:var(--ink);">Loading…</span>
       </div>
       <div class="chart-wrap" id="chart-wrap"></div>
+      <div id="history-daily-strip" class="hist-strip hidden"></div>
+      <div id="history-note" class="hist-note hidden"></div>
 
       <div class="fc-strip" id="sh-horizons"></div>
 
@@ -1020,7 +1099,16 @@ MOBILE_APP_HTML = """<!doctype html>
     let planStrategy = "smart";
     let lastMeta = {};
     let activeRide = null;
+    let activeChartMode = "today";
+    let rideTodayCache = {};
+    let rideHistoryCache = {};
     let selectedMapRideId = null;
+    let leafletMap = null;
+    let leafletTileLayer = null;
+    let leafletMarkerLayer = null;
+    let leafletMeMarker = null;
+    let mapStyle = "osm";
+    let lastFittedParkId = null;
     let prevRideState = {};
     let parkRideCache = {};
     let userLocation = null;
@@ -1062,6 +1150,7 @@ MOBILE_APP_HTML = """<!doctype html>
       document.getElementById("theme-day-btn")?.classList.toggle("active", !isNight);
       document.getElementById("theme-night-btn")?.classList.toggle("active", isNight);
       document.getElementById("meta-theme-color").setAttribute("content", isNight ? "#0D1B15" : "#173328");
+      syncMapAppearance();
     }
 
     function initTheme() {
@@ -1606,96 +1695,135 @@ MOBILE_APP_HTML = """<!doctype html>
       }
     }
 
-    // ---- Living Park Map (Dynamically plotted from ThemeParks.wiki GPS) ----
-    function renderMap() {
+    // ---- Interactive Park Map (Leaflet + OpenStreetMap / Satellite) ----
+    function syncMapAppearance() {
+      const canvas = document.getElementById("map-canvas");
+      if (!canvas) return;
+      const isNight = document.body.classList.contains("night");
+      canvas.classList.toggle("osm-dark", isNight && mapStyle === "osm");
+      document.getElementById("map-style-osm")?.classList.toggle("active", mapStyle === "osm");
+      document.getElementById("map-style-sat")?.classList.toggle("active", mapStyle === "sat");
+      if (!leafletMap || typeof L === "undefined") return;
+      if (leafletTileLayer) { leafletMap.removeLayer(leafletTileLayer); leafletTileLayer = null; }
+      if (mapStyle === "sat") {
+        leafletTileLayer = L.tileLayer(
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 19, attribution: "Esri World Imagery" }
+        ).addTo(leafletMap);
+      } else {
+        leafletTileLayer = L.tileLayer(
+          "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          { maxZoom: 19, attribution: "&copy; OpenStreetMap" }
+        ).addTo(leafletMap);
+      }
+    }
+
+    function ensureLeafletMap() {
+      if (typeof L === "undefined") return null;
+      if (!leafletMap) {
+        leafletMap = L.map("leaflet-map", {
+          zoomControl: true,
+          attributionControl: true,
+          tap: false,
+        }).setView([33.8121, -117.9190], 16);
+        leafletMarkerLayer = L.layerGroup().addTo(leafletMap);
+        syncMapAppearance();
+      }
+      return leafletMap;
+    }
+
+    function fitMapToPark(geoRides) {
+      if (!leafletMap || !geoRides.length || typeof L === "undefined") return;
+      const bounds = L.latLngBounds(geoRides.map((r) => [r.ride_lat, r.ride_lon]));
+      leafletMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 17, animate: false });
+      lastFittedParkId = currentParkId;
+    }
+
+    function renderMap(forceFit = false) {
       const geoRides = currentRides.filter((r) => r.ride_lat != null && r.ride_lon != null);
-      const pinsEl = document.getElementById("map-pins");
-      const bgSvg = document.getElementById("map-bg-svg");
+      const emptyEl = document.getElementById("map-empty");
       const listPane = document.getElementById("map-list-pane");
 
       if (!geoRides.length) {
-        bgSvg.innerHTML = "";
-        pinsEl.innerHTML = `<div class="empty" style="padding-top:130px;">Per-ride GPS coordinates are not yet available for this park.</div>`;
+        emptyEl.classList.remove("hidden");
         listPane.innerHTML = "";
         return;
       }
+      emptyEl.classList.add("hidden");
 
-      const lats = geoRides.map((r) => r.ride_lat);
-      const lons = geoRides.map((r) => r.ride_lon);
-      const minLat = Math.min(...lats), maxLat = Math.max(...lats);
-      const minLon = Math.min(...lons), maxLon = Math.max(...lons);
-      const latSpan = Math.max(0.0015, maxLat - minLat);
-      const lonSpan = Math.max(0.0015, maxLon - minLon);
+      const map = ensureLeafletMap();
+      if (!map) {
+        emptyEl.textContent = "Interactive map requires an internet connection.";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
 
-      const toXY = (lat, lon) => ({
-        x: 13 + ((lon - minLon) / lonSpan) * 74,   // % width
-        y: 13 + (1 - (lat - minLat) / latSpan) * 58, // % height (leaves room for Locate Me button)
-      });
-
-      // Compute land centroids for stylized pathways & land watermarks
-      const landPts = new Map();
-      geoRides.forEach((r) => {
-        const land = r.land_name || "";
-        if (!land) return;
-        const p = toXY(r.ride_lat, r.ride_lon);
-        if (!landPts.has(land)) landPts.set(land, []);
-        landPts.get(land).push(p);
-      });
-      const centroids = Array.from(landPts.entries()).map(([land, pts]) => ({
-        land,
-        x: pts.reduce((a, b) => a + b.x, 0) / pts.length * 3.9,
-        y: pts.reduce((a, b) => a + b.y, 0) / pts.length * 3.7,
-      }));
-      const cx = 195, cy = 190;
-      const pathsSvg = centroids.map((c) =>
-        `<path d="M${cx} ${cy} Q ${(cx + c.x) / 2} ${(cy + c.y) / 2 - 12} ${c.x.toFixed(1)} ${c.y.toFixed(1)}" stroke="var(--map-path)" stroke-width="6" stroke-linecap="round" fill="none"/>`
-      ).join("");
-      const labelsSvg = centroids.slice(0, 7).map((c) =>
-        `<text x="${c.x.toFixed(1)}" y="${(c.y - 16).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="0.9" fill="var(--map-label)">${esc(c.land.toUpperCase())}</text>`
-      ).join("");
-      bgSvg.innerHTML = `
-        <path d="M-10 95 C90 70, 170 130, 260 105 C330 85, 365 65, 405 85" stroke="var(--map-contour)" stroke-width="1.2" stroke-dasharray="4 4" fill="none"/>
-        <path d="M-10 275 C95 250, 185 310, 285 280 C340 265, 370 245, 405 260" stroke="var(--map-contour)" stroke-width="1.2" stroke-dasharray="4 4" fill="none"/>
-        <circle cx="${cx}" cy="${cy}" r="18" fill="var(--map-path)" opacity="0.65"/>
-        ${pathsSvg}
-        ${labelsSvg}
-      `;
-
-      // Show up to 16 key open/down rides on the map to keep pins uncrowded
       const visible = [...geoRides]
         .filter((r) => rideStatus(r) === "OPERATING" || rideStatus(r) === "DOWN")
-        .sort((a, b) => (b.wait_minutes ?? -1) - (a.wait_minutes ?? -1))
-        .slice(0, 16);
+        .sort((a, b) => (b.wait_minutes ?? -1) - (a.wait_minutes ?? -1));
 
       if (!selectedMapRideId && visible.length) selectedMapRideId = visible[0].ride_id;
+      if (selectedMapRideId && !visible.some((r) => r.ride_id === selectedMapRideId)) {
+        selectedMapRideId = visible[0]?.ride_id ?? null;
+      }
 
-      let pinsHtml = visible.map((r) => {
-        const pt = toXY(r.ride_lat, r.ride_lon);
+      leafletMarkerLayer.clearLayers();
+      for (const r of visible) {
         const st = rideStatus(r);
         const tier = st === "DOWN" ? "down" : tierFor(r.wait_minutes);
-        const sel = r.ride_id === selectedMapRideId ? "selected" : "";
+        const isSel = r.ride_id === selectedMapRideId;
         const label = st === "DOWN" ? "DOWN" : `${pinShapeSvg(tier)}${r.wait_minutes === 0 ? "No Wait" : (r.wait_minutes ?? "?")}`;
-        return `<button class="map-pin ${sel}" data-map-ride="${r.ride_id}" style="left:${pt.x.toFixed(1)}%;top:${pt.y.toFixed(1)}%;" type="button">
-          <span class="pin-bubble ${tier}">${label}</span>
-          <span class="pin-lbl">${esc(r.ride_name)}</span>
-        </button>`;
-      }).join("");
-
-      if (userLocation) {
-        const me = toXY(userLocation.lat, userLocation.lon);
-        if (me.x >= 0 && me.x <= 100 && me.y >= 0 && me.y <= 100) {
-          pinsHtml += `<div class="me-beacon" style="left:${me.x.toFixed(1)}%;top:${me.y.toFixed(1)}%;" title="You"></div>`;
-        }
+        const icon = L.divIcon({
+          className: "lf-pin-icon",
+          html: `<div class="lf-pin-wrap ${isSel ? "selected" : ""}"><span class="pin-bubble ${tier}">${label}</span></div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        });
+        const marker = L.marker([r.ride_lat, r.ride_lon], {
+          icon,
+          zIndexOffset: isSel ? 1000 : (r.wait_minutes ?? 0),
+        });
+        const tipWait = st === "DOWN" ? "Down" : formatWaitShort(r.wait_minutes);
+        marker.bindTooltip(`${esc(r.ride_name)} · ${tipWait}`, {
+          direction: "top",
+          offset: [0, -14],
+          className: "lf-tooltip",
+        });
+        marker.on("click", () => {
+          if (selectedMapRideId === r.ride_id) {
+            openRideSheet(r);
+          } else {
+            selectedMapRideId = r.ride_id;
+            renderMap(false);
+          }
+        });
+        marker.addTo(leafletMarkerLayer);
       }
-      pinsEl.innerHTML = pinsHtml;
+
+      if (leafletMeMarker) { leafletMap.removeLayer(leafletMeMarker); leafletMeMarker = null; }
+      if (userLocation) {
+        leafletMeMarker = L.marker([userLocation.lat, userLocation.lon], {
+          icon: L.divIcon({ className: "lf-pin-icon", html: `<div class="me-beacon-lf" title="You"></div>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+          zIndexOffset: 1200,
+          interactive: false,
+        }).addTo(leafletMap);
+      }
+
+      setTimeout(() => {
+        if (!leafletMap) return;
+        leafletMap.invalidateSize();
+        if (forceFit || lastFittedParkId !== currentParkId) {
+          fitMapToPark(visible.length ? visible : geoRides);
+        }
+      }, 60);
 
       const selected = visible.find((r) => r.ride_id === selectedMapRideId) || visible[0];
       const others = visible.filter((r) => r.ride_id !== selected?.ride_id).slice(0, 5);
       listPane.innerHTML = (selected
-        ? `<div class="land-hdr"><span class="land-name">Selected on Map</span><span class="land-rule"></span><span class="land-walk">Tap for sheet</span></div>${renderRideRow(selected, true)}`
+        ? `<div class="land-hdr"><span class="land-name">Selected on Map</span><span class="land-rule"></span><span class="land-walk">Tap row for details</span></div>${renderRideRow(selected, true)}`
         : "")
         + (others.length
-          ? `<div class="land-hdr" style="margin-top:12px;"><span class="land-name">Other Mapped Rides</span><span class="land-rule"></span></div>`
+          ? `<div class="land-hdr" style="margin-top:12px;"><span class="land-name">Busiest Mapped Rides</span><span class="land-rule"></span></div>`
             + others.map((r) => renderRideRow(r, true)).join("")
           : "");
     }
@@ -1814,30 +1942,44 @@ MOBILE_APP_HTML = """<!doctype html>
     }
 
     // ---- Borderless Ride Detail Sheet & Interactive Queue Rhythm Chart ----
-    function renderChart(points) {
+    function formatDayHour(iso) {
+      try {
+        return new Date(iso).toLocaleString([], { weekday: "short", hour: "numeric" });
+      } catch { return ""; }
+    }
+
+    function formatShortDay(isoDate) {
+      try {
+        const d = new Date(`${String(isoDate).slice(0, 10)}T12:00:00`);
+        return d.toLocaleDateString([], { weekday: "short", month: "numeric", day: "numeric" });
+      } catch { return String(isoDate); }
+    }
+
+    function renderChart(points, isHistory = false) {
       const wrap = document.getElementById("chart-wrap");
       const readout = document.getElementById("chart-readout");
       if (!points || !points.length) {
-        readout.textContent = "No recent samples";
-        wrap.innerHTML = `<div class="empty" style="padding:26px 0;font-size:12px;">Today&rsquo;s wait curve builds as polls arrive.</div>`;
+        readout.textContent = isHistory ? "No 7-day history yet" : "No recent samples";
+        wrap.innerHTML = `<div class="empty" style="padding:26px 0;font-size:12px;">${isHistory ? "Historical wait curves build as SwitchBack collects daily snapshots." : "Today&rsquo;s wait curve builds as polls arrive."}</div>`;
         return;
       }
       const W = 320, H = 104, padL = 28, padR = 8, padT = 10, padB = 20;
       const valid = points.filter((p) => p.wait_minutes != null);
       if (!valid.length) {
-        readout.textContent = "Closed all day";
-        wrap.innerHTML = `<div class="empty" style="padding:26px 0;font-size:12px;">No open wait times logged today.</div>`;
+        readout.textContent = isHistory ? "Closed all week" : "Closed all day";
+        wrap.innerHTML = `<div class="empty" style="padding:26px 0;font-size:12px;">No open wait times logged in this window.</div>`;
         return;
       }
       const maxW = Math.max(30, ...valid.map((p) => p.wait_minutes));
-      const tMin = new Date(points[0].observed_at).getTime();
-      const tMax = Math.max(tMin + 60000, new Date(points[points.length - 1].observed_at).getTime());
+      const tMin = new Date(valid[0].observed_at).getTime();
+      const tMax = Math.max(tMin + 60000, new Date(valid[valid.length - 1].observed_at).getTime());
       const xOf = (iso) => padL + ((new Date(iso).getTime() - tMin) / (tMax - tMin)) * (W - padL - padR);
       const yOf = (w) => padT + (1 - w / maxW) * (H - padT - padB);
       const coords = valid.map((p) => ({ x: xOf(p.observed_at), y: yOf(p.wait_minutes), p }));
       const pathD = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
       const areaD = `${pathD} L${coords[coords.length - 1].x.toFixed(1)},${H - padB} L${coords[0].x.toFixed(1)},${H - padB} Z`;
       const last = coords[coords.length - 1];
+      const fmtAxis = isHistory ? formatDayHour : formatShortTime;
 
       wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
         <defs>
@@ -1854,12 +1996,15 @@ MOBILE_APP_HTML = """<!doctype html>
         <circle id="scrubber-dot" cx="${last.x}" cy="${last.y}" r="4.2" fill="var(--chart-dot)" stroke="var(--sheet-bg)" stroke-width="2"/>
         <text x="0" y="${padT + 4}" fill="var(--muted)" font-size="9.5" font-weight="600">${maxW}m</text>
         <text x="0" y="${(padT + H - padB) / 2 + 3}" fill="var(--muted)" font-size="9.5" font-weight="600">${Math.round(maxW / 2)}m</text>
-        <text x="${padL}" y="${H - 4}" fill="var(--muted)" font-size="9.5" font-weight="600">${formatShortTime(valid[0].observed_at)}</text>
-        <text x="${W - padR}" y="${H - 4}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-weight="600">${formatShortTime(valid[valid.length - 1].observed_at)}</text>
+        <text x="${padL}" y="${H - 4}" fill="var(--muted)" font-size="9.5" font-weight="600">${fmtAxis(valid[0].observed_at)}</text>
+        <text x="${W - padR}" y="${H - 4}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-weight="600">${fmtAxis(valid[valid.length - 1].observed_at)}</text>
       </svg>`;
 
       const setScrub = (c) => {
-        readout.textContent = `${formatWaitShort(c.p.wait_minutes)} · ${formatShortTime(c.p.observed_at)}`;
+        const peakNote = isHistory && c.p.peak_minutes != null && c.p.peak_minutes !== c.p.wait_minutes
+          ? ` (peak ${formatWaitShort(c.p.peak_minutes)})`
+          : "";
+        readout.textContent = `${formatWaitShort(c.p.wait_minutes)}${peakNote} · ${fmtAxis(c.p.observed_at)}`;
         const ln = document.getElementById("scrubber-line");
         const dt = document.getElementById("scrubber-dot");
         if (ln) { ln.setAttribute("x1", c.x); ln.setAttribute("x2", c.x); }
@@ -1880,6 +2025,62 @@ MOBILE_APP_HTML = """<!doctype html>
       wrap.onpointermove = (e) => { if (e.buttons || e.pointerType === "touch") onPointer(e); };
       wrap.onclick = onPointer;
       wrap.ontouchmove = onPointer;
+    }
+
+    function renderDailyHistoryStrip(daily) {
+      const strip = document.getElementById("history-daily-strip");
+      const note = document.getElementById("history-note");
+      if (!daily || !daily.length) {
+        strip.classList.add("hidden");
+        note.classList.add("hidden");
+        return;
+      }
+      strip.innerHTML = daily.map((d) => {
+        const hasWait = d.avg_wait != null;
+        const tier = hasWait ? tierFor(d.avg_wait) : "low";
+        return `<div class="hist-day">
+          <div class="hist-day-lbl">${esc(formatShortDay(d.local_date))}</div>
+          <div class="hist-day-avg ${hasWait ? `w-${tier}` : ""}">${hasWait ? formatWaitShort(d.avg_wait) : "Closed"}</div>
+          <div class="hist-day-peak">${d.peak_wait != null ? `Peak ${formatWaitShort(d.peak_wait)}` : "—"}</div>
+        </div>`;
+      }).join("");
+      strip.classList.remove("hidden");
+      if (daily.length < 7) {
+        note.textContent = `Showing ${daily.length} of 7 days collected so far — fills in automatically each day.`;
+        note.classList.remove("hidden");
+      } else {
+        note.classList.add("hidden");
+      }
+    }
+
+    async function setRideChartMode(mode) {
+      activeChartMode = mode;
+      document.getElementById("chart-mode-today")?.classList.toggle("active", mode === "today");
+      document.getElementById("chart-mode-7d")?.classList.toggle("active", mode === "7d");
+      const strip = document.getElementById("history-daily-strip");
+      const note = document.getElementById("history-note");
+      if (!activeRide) return;
+      const key = rKey(activeRide.park_id, activeRide.ride_id);
+      if (mode === "today") {
+        strip.classList.add("hidden");
+        note.classList.add("hidden");
+        renderChart(rideTodayCache[key] || [], false);
+        return;
+      }
+      document.getElementById("chart-readout").textContent = "Loading 7-day history…";
+      try {
+        if (!rideHistoryCache[key]) {
+          rideHistoryCache[key] = await apiFetch(`/v1/parks/${activeRide.park_id}/rides/${activeRide.ride_id}/history?days=7`);
+        }
+        if (activeChartMode !== "7d" || !activeRide || rKey(activeRide.park_id, activeRide.ride_id) !== key) return;
+        const hist = rideHistoryCache[key];
+        renderChart(hist.hourly || [], true);
+        renderDailyHistoryStrip(hist.daily || []);
+      } catch {
+        strip.classList.add("hidden");
+        note.classList.add("hidden");
+        renderChart([], true);
+      }
     }
 
     async function openRideSheet(ride) {
@@ -1944,6 +2145,11 @@ MOBILE_APP_HTML = """<!doctype html>
       document.getElementById("sh-horizons").innerHTML = `<div class="fc-col" style="grid-column:1/-1;border:none;"><span>Loading forecasts…</span></div>`;
       document.getElementById("chart-wrap").innerHTML = "";
       document.getElementById("chart-readout").textContent = "Loading…";
+      document.getElementById("history-daily-strip").classList.add("hidden");
+      document.getElementById("history-note").classList.add("hidden");
+      activeChartMode = "today";
+      document.getElementById("chart-mode-today")?.classList.add("active");
+      document.getElementById("chart-mode-7d")?.classList.remove("active");
       document.getElementById("detail-backdrop").classList.add("open");
 
       try {
@@ -1951,7 +2157,8 @@ MOBILE_APP_HTML = """<!doctype html>
           apiFetch(`/v1/parks/${ride.park_id}/rides/${ride.ride_id}/today?hours=14`),
           apiFetch(`/v1/parks/${ride.park_id}/forecast-horizons?ride_id=${ride.ride_id}&limit=12`),
         ]);
-        renderChart(todayRes.data || []);
+        rideTodayCache[key] = todayRes.data || [];
+        if (activeChartMode === "today") renderChart(rideTodayCache[key], false);
         const byH = new Map();
         for (const row of fcstRes.data || []) {
           if (!byH.has(row.horizon_minutes) || row.model_name === "adaptive_seasonal") byH.set(row.horizon_minutes, row);
@@ -2101,13 +2308,19 @@ MOBILE_APP_HTML = """<!doctype html>
       if (ride) openRideSheet(ride);
     });
 
-    document.getElementById("map-gps-btn").addEventListener("click", () => requestGps(false));
-    document.getElementById("map-pins").addEventListener("click", (e) => {
-      const pin = e.target.closest("[data-map-ride]");
-      if (!pin) return;
-      selectedMapRideId = Number(pin.dataset.mapRide);
-      renderMap();
+    document.getElementById("map-gps-btn").addEventListener("click", () => {
+      requestGps(false);
+      if (userLocation && leafletMap) leafletMap.setView([userLocation.lat, userLocation.lon], 17);
     });
+    document.getElementById("map-fit-btn").addEventListener("click", () => {
+      const geoRides = currentRides.filter((r) => r.ride_lat != null && r.ride_lon != null);
+      const openGeo = geoRides.filter((r) => rideStatus(r) === "OPERATING" || rideStatus(r) === "DOWN");
+      fitMapToPark(openGeo.length ? openGeo : geoRides);
+    });
+    document.getElementById("map-style-osm").addEventListener("click", () => { mapStyle = "osm"; syncMapAppearance(); });
+    document.getElementById("map-style-sat").addEventListener("click", () => { mapStyle = "sat"; syncMapAppearance(); });
+    document.getElementById("chart-mode-today").addEventListener("click", () => setRideChartMode("today"));
+    document.getElementById("chart-mode-7d").addEventListener("click", () => setRideChartMode("7d"));
     document.getElementById("map-list-pane").addEventListener("click", (e) => {
       const card = e.target.closest("[data-ride]");
       if (!card) return;
