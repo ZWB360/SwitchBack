@@ -30,7 +30,7 @@ MANIFEST_JSON: dict[str, object] = {
     ],
 }
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v6";
+SERVICE_WORKER_JS = """const CACHE_NAME = "switchback-pwa-v7";
 const SHELL_URLS = ["/app", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -395,6 +395,7 @@ MOBILE_APP_HTML = """<!doctype html>
     .w-pair { display: inline-flex; align-items: center; gap: 5px; }
     .tier-shape { width: 9px; height: 9px; display: inline-block; flex-shrink: 0; }
     .w-num { font-size: 24px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+    .w-nowait { font-size: 15px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; }
     .w-low { color: var(--tier-low); }
     .w-mid { color: var(--tier-mid); }
     .w-high { color: var(--tier-high); }
@@ -1099,6 +1100,20 @@ MOBILE_APP_HTML = """<!doctype html>
       return `<svg style="width:7px;height:7px;" viewBox="0 0 10 10"><polygon points="5,0.8 9.6,9.2 0.4,9.2" fill="currentColor"/></svg>`;
     }
 
+    function formatWaitShort(wait) {
+      if (wait == null) return "—";
+      return wait === 0 ? "No Wait" : `${wait}m`;
+    }
+
+    function waitDisplayHtml(wait, tier, fontSize = null) {
+      if (wait === 0) {
+        const sizeStyle = fontSize ? ` style="font-size:${Math.max(13, fontSize - 6)}px;"` : "";
+        return `<div class="w-pair">${tierShapeSvg(tier)}<span class="w-nowait w-${tier}"${sizeStyle}>No Wait</span></div>`;
+      }
+      const sizeStyle = fontSize ? ` style="font-size:${fontSize}px;"` : "";
+      return `<div class="w-pair">${tierShapeSvg(tier)}<span class="w-num w-${tier}"${sizeStyle}>${wait}</span><span class="w-u">m</span></div>`;
+    }
+
     function playChime() {
       if (!getPrefs().soundAlert) return;
       try {
@@ -1411,7 +1426,7 @@ MOBILE_APP_HTML = """<!doctype html>
       if (isDeal) metaParts.push(`<span class="m-deal">★ Deal ≤ ${wl.threshold}m</span>`);
       if (r.wait_change_15m != null && r.wait_change_15m <= -5) metaParts.push(`<span class="m-drop">↓ ${Math.abs(r.wait_change_15m)}m</span>`);
       else if (r.wait_change_15m != null && r.wait_change_15m >= 5) metaParts.push(`<span class="m-rise">↑ ${r.wait_change_15m}m</span>`);
-      if (r.single_rider_wait != null) metaParts.push(`<span class="m-sr">SR ${r.single_rider_wait}m</span>`);
+      if (r.single_rider_wait != null) metaParts.push(`<span class="m-sr">SR ${formatWaitShort(r.single_rider_wait)}</span>`);
       const ll = formatLL(r.lightning_lane);
       if (ll) metaParts.push(`<span class="${ll.sold ? "" : "m-ll"}">${esc(ll.text)}</span>`);
       const aw = r.actual_wait_summary;
@@ -1425,7 +1440,7 @@ MOBILE_APP_HTML = """<!doctype html>
       } else if (!open) {
         rightHtml = `<span class="w-pill closed">Closed</span>`;
       } else if (wait != null) {
-        rightHtml = `<div class="w-pair">${tierShapeSvg(tier)}<span class="w-num w-${tier}">${wait}</span><span class="w-u">m</span></div>`;
+        rightHtml = waitDisplayHtml(wait, tier);
       } else {
         rightHtml = `<span class="w-pill closed">Open</span>`;
       }
@@ -1469,7 +1484,7 @@ MOBILE_APP_HTML = """<!doctype html>
       const med = waits.length ? waits[Math.floor(waits.length / 2)] : null;
       const mood = med == null ? "Park closed or quiet" : med <= 20 ? "Light crowds" : med <= 35 ? "Pleasant crowds" : med <= 50 ? "Busy midday" : "Peak crowds";
       document.getElementById("dispatch-summary").innerHTML =
-        `<strong>${mood}</strong> · ${openRides.length} open${med != null ? ` · ${med}m med` : ""}`;
+        `<strong>${mood}</strong> · ${openRides.length} open${med != null ? ` · ${med === 0 ? "No Wait" : `${med}m`} med` : ""}`;
       renderDispatchSparkline(waits);
 
       // Best nearby / shortest pick (prefer real queued rides >= 5m over 0m walkthroughs)
@@ -1484,7 +1499,7 @@ MOBILE_APP_HTML = """<!doctype html>
       if (bestCandidates.length) {
         const best = bestCandidates[0];
         const stroll = formatStroll(rideDistanceMeters(best));
-        pickEl.textContent = `${userLocation ? "Best nearby" : "Shortest wait"}: ${best.ride_name} (${best.wait_minutes}m${stroll ? ", " + stroll : ""})`;
+        pickEl.textContent = `${userLocation ? "Best nearby" : "Shortest wait"}: ${best.ride_name} (${formatWaitShort(best.wait_minutes)}${stroll ? ", " + stroll : ""})`;
         pickEl.onclick = () => openRideSheet(best);
       } else {
         pickEl.textContent = "";
@@ -1619,7 +1634,7 @@ MOBILE_APP_HTML = """<!doctype html>
         const st = rideStatus(r);
         const tier = st === "DOWN" ? "down" : tierFor(r.wait_minutes);
         const sel = r.ride_id === selectedMapRideId ? "selected" : "";
-        const label = st === "DOWN" ? "DOWN" : `${pinShapeSvg(tier)}${r.wait_minutes ?? "?"}`;
+        const label = st === "DOWN" ? "DOWN" : `${pinShapeSvg(tier)}${r.wait_minutes === 0 ? "No Wait" : (r.wait_minutes ?? "?")}`;
         return `<button class="map-pin ${sel}" data-map-ride="${r.ride_id}" style="left:${pt.x.toFixed(1)}%;top:${pt.y.toFixed(1)}%;" type="button">
           <span class="pin-bubble ${tier}">${label}</span>
           <span class="pin-lbl">${esc(r.ride_name)}</span>
@@ -1700,7 +1715,7 @@ MOBILE_APP_HTML = """<!doctype html>
         const open = item.live?.is_open;
         const tier = tierFor(w);
         const waitHtml = open && w != null
-          ? `<div class="w-pair">${tierShapeSvg(tier)}<span class="w-num w-${tier}" style="font-size:20px;">${w}</span><span class="w-u">m</span></div>`
+          ? waitDisplayHtml(w, tier, 20)
           : `<span class="w-pill closed">${open ? "Open" : "Closed"}</span>`;
         return `<div class="entry ${item.done ? "done-row" : ""}" data-plan-inspect="${esc(item.key)}">
           <div class="e-left">
@@ -1737,7 +1752,7 @@ MOBILE_APP_HTML = """<!doctype html>
         const tier = tierFor(wait);
         const deal = open && wait != null && wait <= w.threshold;
         const waitHtml = open && wait != null
-          ? `<div class="w-pair">${tierShapeSvg(tier)}<span class="w-num w-${tier}" style="font-size:21px;">${wait}</span><span class="w-u">m</span></div>`
+          ? waitDisplayHtml(wait, tier, 21)
           : `<span class="w-pill closed">${open ? "Open" : "Closed"}</span>`;
         return `<div class="entry" data-watch-inspect="${esc(k)}">
           <div class="e-left">
@@ -1802,7 +1817,7 @@ MOBILE_APP_HTML = """<!doctype html>
       </svg>`;
 
       const setScrub = (c) => {
-        readout.textContent = `${c.p.wait_minutes}m · ${formatShortTime(c.p.observed_at)}`;
+        readout.textContent = `${formatWaitShort(c.p.wait_minutes)} · ${formatShortTime(c.p.observed_at)}`;
         const ln = document.getElementById("scrubber-line");
         const dt = document.getElementById("scrubber-dot");
         if (ln) { ln.setAttribute("x1", c.x); ln.setAttribute("x2", c.x); }
@@ -1842,7 +1857,9 @@ MOBILE_APP_HTML = """<!doctype html>
         waitEl.innerHTML = `<span class="w-pill down" style="font-size:16px;padding:6px 14px;">Temporarily Down</span>`;
       } else if (ride.wait_minutes != null && (st === "OPERATING" || ride.is_open)) {
         const tier = tierFor(ride.wait_minutes);
-        waitEl.innerHTML = `${tierShapeSvg(tier, 14)}<span class="w-${tier}">${ride.wait_minutes}</span><span class="u">min</span>`;
+        waitEl.innerHTML = ride.wait_minutes === 0
+          ? `${tierShapeSvg(tier, 14)}<span class="w-${tier}" style="font-size:32px;letter-spacing:-0.02em;">No Wait</span>`
+          : `${tierShapeSvg(tier, 14)}<span class="w-${tier}">${ride.wait_minutes}</span><span class="u">min</span>`;
       } else {
         waitEl.innerHTML = `<span class="w-pill closed" style="font-size:15px;padding:6px 14px;">${esc(st)}</span>`;
       }
@@ -1859,7 +1876,7 @@ MOBILE_APP_HTML = """<!doctype html>
 
       const hasSr = ride.single_rider_wait != null;
       document.getElementById("sh-sr-row").classList.toggle("hidden", !hasSr);
-      if (hasSr) document.getElementById("sh-sr").textContent = `${ride.single_rider_wait} min`;
+      if (hasSr) document.getElementById("sh-sr").textContent = ride.single_rider_wait === 0 ? "No Wait" : `${ride.single_rider_wait} min`;
 
       document.getElementById("sh-age").textContent = relativeAge(ride.observed_at);
 
@@ -1899,7 +1916,7 @@ MOBILE_APP_HTML = """<!doctype html>
         }
         const horizons = [15, 30, 60].map((h) => byH.get(h)).filter(Boolean);
         document.getElementById("sh-horizons").innerHTML = horizons.length
-          ? horizons.map((h) => `<div class="fc-col"><span>In ${h.horizon_minutes}m</span><strong>${Math.round(h.predicted_wait_minutes)}m</strong><small>${esc(h.model_name.replace("_", " "))}</small></div>`).join("")
+          ? horizons.map((h) => { const pred = Math.round(h.predicted_wait_minutes); return `<div class="fc-col"><span>In ${h.horizon_minutes}m</span><strong>${pred === 0 ? "No Wait" : `${pred}m`}</strong><small>${esc(h.model_name.replace("_", " "))}</small></div>`; }).join("")
           : `<div class="fc-col" style="grid-column:1/-1;border:none;"><span>Forecasts build after 3+ days of park history.</span></div>`;
       } catch {
         renderChart([]);

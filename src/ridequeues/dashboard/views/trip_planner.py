@@ -104,7 +104,9 @@ def trip_planner(data: DashboardData, park: pd.Series, start: date, end: date) -
         "Each ride's suggestion is selected independently. Windows may overlap; this is a shortlist to guide your choices, not a route or a bookable itinerary. Allow for walking, ride duration, breaks, and changes in availability."
     )
     download(
-        windows, f"switchback-{park_id}-{visit_date}-trip-windows.csv", "Download my planning windows"
+        windows,
+        f"switchback-{park_id}-{visit_date}-trip-windows.csv",
+        "Download my planning windows",
     )
     st.subheader("How your options change through the day")
     forecast = data.forecast(park_id, rides, visit_date, hours[0], hours[1], int(support))
