@@ -1,13 +1,52 @@
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12-173328?style=flat-square&logo=python&logoColor=E5C072" alt="Python 3.12" />
+  <img src="https://img.shields.io/badge/DuckDB_+_dbt-Warehouse-173328?style=flat-square&logo=duckdb&logoColor=E5C072" alt="DuckDB and dbt" />
+  <img src="https://img.shields.io/badge/FastAPI_+_Streamlit-Serving-173328?style=flat-square&logo=fastapi&logoColor=E5C072" alt="FastAPI and Streamlit" />
+  <img src="https://img.shields.io/badge/PySpark_+_Delta_Lake-Parity-173328?style=flat-square&logo=apachespark&logoColor=E5C072" alt="PySpark and Delta Lake" />
+  <img src="https://img.shields.io/badge/Azure_DR-Terraform-173328?style=flat-square&logo=terraform&logoColor=E5C072" alt="Azure DR via Terraform" />
+</p>
+
 # SwitchBack · Theme park queue intelligence
 
-A runnable data engineering showcase (CLI/package `ridequeues`) with an interactive dashboard: collect posted waits, preserve every poll,
-model ride history and operating behavior, and explore an interactive dashboard.
-Built with **Python 3.12, httpx, Pydantic, Parquet, DuckDB, dbt, Dagster,
-Streamlit, Plotly, FastAPI, and optional PySpark with Delta Lake**, with off-site
-backups in **Azure Blob Storage provisioned by Terraform**. SQL is the warehouse
-interface; no ORM.
+A runnable data engineering showcase (CLI/package `ridequeues`) built around immutable raw evidence, an atomic DuckDB/dbt warehouse, and two unified interfaces sharing the same **Pocket Almanac** visual system (Daylight Parchment & Lantern Night, R/G colorblind-safe `●` / `◆` / `▲` wait tiers): a private self-hosted **FastAPI companion app (`/app`)** and a **10-view Streamlit analytics workbench**. Built with **Python 3.12, httpx, Pydantic, Parquet, DuckDB, dbt, Dagster, FastAPI, Streamlit, Plotly, and optional PySpark with Delta Lake**, with off-site backups in **Azure Blob Storage provisioned by Terraform**. SQL is the warehouse interface; no ORM.
 
-![SwitchBack dashboard with synthetic demonstration data](docs/images/overview.png)
+![SwitchBack Pocket Almanac companion — Lantern Night wide-screen split view with live crowd baseline, local weather, R/G colorblind-safe wait tiers, and interactive Esri park map](docs/images/switchback_hero.png)
+
+> *Above: SwitchBack's self-hosted FastAPI companion (`/app`, intended for private/personal hosting behind `X-API-Key`). Below: the 3-screen companion showcase and the 10-view Streamlit analytics workbench.*
+
+## Interfaces
+
+### Pocket Almanac Companion (`/app` — private self-hosted PWA)
+
+Served directly by FastAPI at `/app` for personal or small-group self-hosting (including headless VPS deployments with `RQ_DASHBOARD_ENABLED=false` and `X-API-Key` authentication). It overlays sub-minute raw Parquet polls and ThemeParks.wiki live metadata (operational `DOWN`/`REFURB` status, Lightning Lane return windows, Single Rider waits, showtimes, and per-ride GPS coordinates) on top of immutable DuckDB snapshots — adding park-relative crowd baselines, hourly *"below/above usual"* wait signals, local weather and operating hours, pre-aggregated 7-day ride history charts, an interactive Esri Park Map / Satellite view with `MarkerCluster`, and a 1-tap actual-wait stopwatch (`POST /v1/actual-waits`).
+
+![SwitchBack Pocket Almanac — Daylight Parchment guide, Big Thunder Mountain ride detail with 7-day history, and interactive Satellite park map](docs/images/mobile_pwa.png)
+
+### Analytics Workbench (10-view Streamlit app)
+
+For deep historical exploration and the synthetic showcase demo, SwitchBack includes a full 10-view Streamlit workbench styled in the same pine, parchment, and brass palette.
+
+![SwitchBack Streamlit analytics workbench with synthetic demonstration data](docs/images/overview.png)
+
+| View | What it provides |
+| --- | --- |
+| Overview | Searchable park selector, live waits/status, stale flags, changes, forecasts, weather, holidays, published hours, and attributed historical summaries. |
+| Park directory | Global map, region/operator filters, collection pauses, audited park geography and ride metadata curation. |
+| Watchlist & alerts | Local profiles, favorite rides, wait thresholds, reopening events, and in-app notification history. |
+| Ride explorer | Multi-ride overlays, weekday/15-minute median and p90 curves, distributions, and availability history. |
+| Park patterns | Ride-by-time heatmap for a selected date and recurring daily patterns. |
+| Downtime | Availability ranking, estimated episodes, duration distributions, and time between observed episodes. |
+| Compare parks | Normalized crowd index, basket coverage, park trends, and curated ride-type comparisons. |
+| Trip planner | Saved plans, must-do priorities, breaks and buffers, published operating intervals, lower-wait windows, fallback estimates, and forecast model evaluation. |
+| Data workbench | Filtered observations, stale/outlier inclusion, CSV exports, and downloadable weekly HTML/CSV report bundles. |
+| Data health | Collection attempts, permanent gaps, source staleness, deduplication counts, quality flags, publication details, and scheduled job outcomes. |
+
+![Ride-by-time heatmap](docs/images/heatmap.png)
+
+Charts use precomputed dbt models or SQL queries. The dashboard opens short
+read-only connections to immutable warehouse publications. Filters are bound SQL
+parameters. An optional shared password protects a privately hosted showcase;
+see [deployment](docs/deployment.md).
 
 ## Run the showcase
 
@@ -42,34 +81,6 @@ The included hosting manifests and commands are documented in
 **Demo history is simulated**, using real names and IDs from recorded API metadata.
 Every demo row has `is_demo=true`; its dataset, warehouse, and UI mode are separate
 from live data. The synthetic waits are not historical Queue-Times observations.
-
-## Explore the application
-
-| View | What it provides |
-| --- | --- |
-| Overview | Searchable park selector, live waits/status, stale flags, changes, forecasts, weather, holidays, published hours, and attributed historical summaries. |
-| Park directory | Global map, region/operator filters, collection pauses, audited park geography and ride metadata curation. |
-| Watchlist & alerts | Local profiles, favorite rides, wait thresholds, reopening events, and in-app notification history. |
-| Ride explorer | Multi-ride overlays, weekday/15-minute median and p90 curves, distributions, and availability history. |
-| Park patterns | Ride-by-time heatmap for a selected date and recurring daily patterns. |
-| Downtime | Availability ranking, estimated episodes, duration distributions, and time between observed episodes. |
-| Compare parks | Normalized crowd index, basket coverage, park trends, and curated ride-type comparisons. |
-| Trip planner | Saved plans, must-do priorities, breaks and buffers, published operating intervals, lower-wait windows, fallback estimates, and forecast model evaluation. |
-| Data workbench | Filtered observations, stale/outlier inclusion, CSV exports, and downloadable weekly HTML/CSV report bundles. |
-| Data health | Collection attempts, permanent gaps, source staleness, deduplication counts, quality flags, publication details, and scheduled job outcomes. |
-
-![Ride-by-time heatmap](docs/images/heatmap.png)
-
-### Mobile Pocket Almanac PWA
-
-SwitchBack also ships a self-contained mobile-first Progressive Web App served directly by FastAPI at `/app` (designed for headless VPS hosting with `RQ_DASHBOARD_ENABLED=false`). It overlays sub-minute raw Parquet polls and ThemeParks.wiki live metadata (operational `DOWN`/`REFURB` status, Lightning Lane return windows, Single Rider waits, showtimes, and per-ride GPS coordinates) on top of immutable DuckDB snapshots, featuring Daylight Parchment and Lantern Night modes, R/G colorblind-safe dual color+shape wait tiers (`●` / `◆` / `▲`), a real-GPS Living Park Map, and a 1-tap line stopwatch (`POST /v1/actual-waits`).
-
-![SwitchBack Mobile Pocket Almanac PWA — Daylight, R/G Deuteranopia simulation, Lantern Night + Stopwatch, and Living Park Map](docs/images/mobile_pwa.png)
-
-Charts use precomputed dbt models or SQL queries. The dashboard opens short
-read-only connections to immutable warehouse publications. Filters are bound SQL
-parameters. An optional shared password protects a privately hosted showcase;
-see [deployment](docs/deployment.md).
 
 ## Collect real observations
 
